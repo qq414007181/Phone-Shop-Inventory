@@ -23,6 +23,7 @@ const api = {
   cloudBackupNow: () => ipcRenderer.invoke('cloud:backup-now'),
   cloudRestore: password => ipcRenderer.invoke('cloud:restore', password),
   cloudStatus: () => ipcRenderer.invoke('cloud:status'),
+  changeCloudPassword: args => ipcRenderer.invoke('cloud:change-password', args),
   onStatus: callback => {
     const listener = (_event, value) => callback(value);
     ipcRenderer.on('update-status', listener);
@@ -53,6 +54,11 @@ window.addEventListener('DOMContentLoaded', () => {
       const button = document.createElement('button'); button.textContent = label;
       if (secondary) button.className = 'secondary'; button.onclick = handler; actions.appendChild(button);
     });
+    if (!buttons.some(([label]) => ['关闭', '取消', '稍后'].includes(label))) {
+      const close = document.createElement('button'); close.textContent = '关闭'; close.className = 'secondary';
+      close.onclick = () => { panel.style.display = 'none'; };
+      actions.appendChild(close);
+    }
   };
   const fail = (prefix, error) => show(prefix + ((error && error.message) || error || '未知错误'));
   // Electron does not support window.prompt, so collect passwords in the panel.

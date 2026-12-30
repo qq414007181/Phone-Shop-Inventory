@@ -308,6 +308,26 @@ ipcMain.handle('cloud:restore', async (_event, password) => {
   try { return await restoreCloudBackup(result.filePaths[0], password); }
   catch (e) { return { ok: false, message: e.message }; }
 });
+ipcMain.handle('cloud:change-password', async (_event, args) => {
+  try {
+    const currentPassword = String((args && args.currentPassword) || '');
+    const newPassword = String((args && args.newPassword) || '');
+    if (newPassword.length < 8) return { ok: false, message: '新的独立备份密码至少需要 8 位' };
+    const config = await readCloudConfig();
+    if (!config || !config.folder || !config.encryptedPassword) return { ok: false, message: '尚未配置 OneDrive 备份，请先点击“设置 OneDrive”' };
+    if (!safeStorage.isEncryptionAvailable()) return { ok: false, message: 'Windows 安全加密服务不可用，无法修改备份密码' };
+    const savedPassword = safeStorage.decryptString(Buffer.from(config.encryptedPassword, 'base64'));
+    if (currentPassword !== savedPassword) return { ok: false, message: '当前独立备份密码不正确' };
+    if (newPassword === savedPassword) return { ok: false, message: '新密码不能与当前密码相同' };
+    config.encryptedPassword = safeStorage.encryptString(newPassword).toString('base64');
+    config.passwordChangedAt = new Date().toISOString();
+    await writeCloudConfig(config);
+    await appendUpdateLog('cloud-password', 'OneDrive 独立备份密码已修改');
+    let backup = null;
+    try { backup = await createCloudBackup('password-change'); } catch (e) { backup = { ok: false, message: e.message }; }
+    return { ok: true, backup };
+  } catch (e) { return { ok: false, message: e.message }; }
+});
 ipcMain.handle('cloud:status', async () => {
   const config = await readCloudConfig();
   return config ? { configured: true, folder: config.folder, lastBackupAt: config.lastBackupAt || null } : { configured: false };
