@@ -1,0 +1,59 @@
+{
+  "name": "zhilian-phone-shop-inventory",
+  "version": "1.0.2",
+  "description": "智联手机店进销存管理系统 Windows 桌面版",
+  "main": "main.js",
+  "author": "Zhilian Shop",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis",
+    "publish:win": "electron-builder --win nsis --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  },
+  "devDependencies": {
+    "electron": "^35.7.5",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.zhilianshop.inventory",
+    "productName": "智联手机店进销存管理系统",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "package.json"
+    ],
+    "asar": true,
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "qq414007181",
+        "repo": "Phone-Shop-Inventory"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "手机店进销存管理系统",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}
