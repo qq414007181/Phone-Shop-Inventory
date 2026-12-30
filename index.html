@@ -39,6 +39,12 @@
         .fade-in {
             animation: fadeIn 0.25s ease-in-out;
         }
+
+        /* POS 全屏工作台：覆盖系统侧边栏与普通顶部栏，保留 POS 顶部功能栏 */
+        #app-view.pos-workspace-mode #sidebar,
+        #app-view.pos-workspace-mode header { display: none !important; }
+        #app-view.pos-workspace-mode main { padding-top: 6rem !important; }
+        .pos-workspace-btn.active { background: #059669; color: #fff; box-shadow: 0 8px 20px rgba(5,150,105,.28); }
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(6px); }
             to { opacity: 1; transform: translateY(0); }
@@ -235,6 +241,46 @@
         </div>
     </div>
 
+    <!-- POS 全屏工作台顶部功能栏 -->
+    <div id="pos-workspace-bar" class="fixed top-0 inset-x-0 z-[70] hidden bg-slate-950 text-white shadow-2xl">
+        <div class="h-[76px] px-3 sm:px-5 flex items-center gap-3 overflow-x-auto whitespace-nowrap">
+            <div class="flex items-center gap-3 pr-3 border-r border-white/10 shrink-0">
+                <div class="w-11 h-11 rounded-2xl bg-emerald-600 flex items-center justify-center text-xl shadow-lg shadow-emerald-600/30"><i class="fa-solid fa-cash-register"></i></div>
+                <div class="hidden md:block">
+                    <div class="font-bold leading-tight">POS 工作台</div>
+                    <div class="text-[11px] text-slate-400">智联手机店 · <span id="pos-workspace-user">收银员</span></div>
+                </div>
+            </div>
+            <nav class="flex items-center gap-2">
+                <button type="button" data-pos-workspace-page="pos" onclick="switchPosWorkspacePage('pos')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-cash-register mr-1.5"></i>收银台</button>
+                <button type="button" data-pos-workspace-page="inventory" onclick="switchPosWorkspacePage('inventory')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-boxes-stacked mr-1.5"></i>库存查询</button>
+                <button type="button" data-pos-workspace-page="return" onclick="switchPosWorkspacePage('return')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-rotate-left mr-1.5"></i>销售退货</button>
+                <button type="button" data-pos-workspace-page="exchange" onclick="switchPosWorkspacePage('exchange')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-right-left mr-1.5"></i>销售换货</button>
+                <button type="button" data-pos-workspace-page="purchase" onclick="switchPosWorkspacePage('purchase')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-truck-ramp-box mr-1.5"></i>采购入库</button>
+                <button type="button" data-pos-workspace-page="finance" onclick="switchPosWorkspacePage('finance')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-print mr-1.5"></i>报表打印</button>
+                <button type="button" onclick="openPosHeldOrders()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition"><i class="fa-solid fa-pause mr-1.5"></i>挂单列表 <span id="pos-held-count" class="ml-1 px-2 py-0.5 rounded-full bg-white/20 text-xs">0</span></button>
+            </nav>
+            <button type="button" onclick="exitPosWorkspace()" class="ml-auto px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition shrink-0"><i class="fa-solid fa-right-from-bracket mr-1.5"></i>退出 POS</button>
+        </div>
+    </div>
+
+    <!-- POS 挂单列表 -->
+    <div id="pos-held-modal" class="fixed inset-0 z-[96] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-amber-50">
+                <div>
+                    <h3 class="font-bold text-slate-900"><i class="fa-solid fa-pause mr-2 text-amber-600"></i>POS 挂单列表</h3>
+                    <p class="text-xs text-slate-500 mt-1">挂单中的手机已被预留，其他销售单不能重复出售；取单后可继续收款。</p>
+                </div>
+                <button type="button" onclick="closePosHeldOrders()" class="w-9 h-9 rounded-xl hover:bg-white text-slate-500"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="pos-held-list" class="p-5 space-y-3 overflow-y-auto bg-slate-50"></div>
+            <div class="flex justify-end px-6 py-4 border-t border-slate-100 bg-white">
+                <button type="button" onclick="closePosHeldOrders()" class="px-5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-sm font-medium">关闭</button>
+            </div>
+        </div>
+    </div>
+
     <!-- POS 收银小票预览 -->
     <div id="pos-receipt-preview-modal" class="fixed inset-0 z-[97] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md h-[92vh] flex flex-col overflow-hidden">
@@ -366,11 +412,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.18</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.19</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">POS 收银上线</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">POS 全屏工作台、组合支付与挂单</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -863,7 +909,11 @@
                                     <h4 class="font-bold text-slate-900">本单商品</h4>
                                     <p class="text-xs text-slate-500 mt-0.5">每台手机按 IMEI 单独结算，可修改单台成交价。</p>
                                 </div>
-                                <button type="button" onclick="clearPosCart()" class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-sm font-medium"><i class="fa-solid fa-trash-can mr-1.5"></i>清空本单</button>
+                                <div class="flex flex-wrap gap-2">
+                                    <button type="button" onclick="holdCurrentPosOrder()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold"><i class="fa-solid fa-pause mr-1.5"></i>挂单本单</button>
+                                    <button type="button" onclick="openPosHeldOrders()" class="px-3.5 py-2 rounded-xl border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 text-sm font-semibold"><i class="fa-solid fa-list mr-1.5"></i>挂单列表 <span id="pos-held-count-inline">0</span></button>
+                                    <button type="button" onclick="clearPosCart()" class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-sm font-medium"><i class="fa-solid fa-trash-can mr-1.5"></i>清空本单</button>
+                                </div>
                             </div>
                             <div id="pos-cart-list" class="divide-y divide-slate-100 min-h-[260px]"></div>
                             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 p-5 bg-slate-50 border-t border-slate-100 text-sm">
@@ -902,15 +952,38 @@
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-2">支付方式</label>
-                                    <div class="grid grid-cols-2 gap-2">
-                                        <button type="button" data-pos-payment="微信支付" onclick="setPosPayment('微信支付')" class="pos-payment-btn px-4 py-3 rounded-2xl border text-sm font-semibold transition"><i class="fa-brands fa-weixin mr-1.5"></i>微信支付</button>
-                                        <button type="button" data-pos-payment="支付宝" onclick="setPosPayment('支付宝')" class="pos-payment-btn px-4 py-3 rounded-2xl border text-sm font-semibold transition"><i class="fa-brands fa-alipay mr-1.5"></i>支付宝</button>
-                                        <button type="button" data-pos-payment="现金" onclick="setPosPayment('现金')" class="pos-payment-btn px-4 py-3 rounded-2xl border text-sm font-semibold transition"><i class="fa-solid fa-money-bill-wave mr-1.5"></i>现金</button>
-                                        <button type="button" data-pos-payment="银行卡刷卡" onclick="setPosPayment('银行卡刷卡')" class="pos-payment-btn px-4 py-3 rounded-2xl border text-sm font-semibold transition"><i class="fa-solid fa-credit-card mr-1.5"></i>银行卡</button>
+                                    <div class="flex items-center justify-between mb-2">
+                                        <label class="block text-xs font-semibold text-slate-600">组合支付</label>
+                                        <button type="button" onclick="clearPosPayments()" class="text-xs text-slate-400 hover:text-rose-600">清空支付</button>
+                                    </div>
+                                    <div class="space-y-2">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-24 shrink-0 text-sm font-medium text-slate-700"><i class="fa-brands fa-weixin text-emerald-600 mr-1.5"></i>微信支付</span>
+                                            <input type="number" min="0" step="0.01" value="0" data-pos-payment-amount="微信支付" oninput="updatePosSummary()" class="min-w-0 flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-right font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                            <button type="button" onclick="fillPosPaymentRemaining('微信支付')" class="shrink-0 px-3 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold">填剩余</button>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-24 shrink-0 text-sm font-medium text-slate-700"><i class="fa-brands fa-alipay text-blue-600 mr-1.5"></i>支付宝</span>
+                                            <input type="number" min="0" step="0.01" value="0" data-pos-payment-amount="支付宝" oninput="updatePosSummary()" class="min-w-0 flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-right font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                            <button type="button" onclick="fillPosPaymentRemaining('支付宝')" class="shrink-0 px-3 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold">填剩余</button>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-24 shrink-0 text-sm font-medium text-slate-700"><i class="fa-solid fa-money-bill-wave text-amber-600 mr-1.5"></i>现金</span>
+                                            <input type="number" min="0" step="0.01" value="0" data-pos-payment-amount="现金" oninput="updatePosSummary()" class="min-w-0 flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-right font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                            <button type="button" onclick="fillPosPaymentRemaining('现金')" class="shrink-0 px-3 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold">填剩余</button>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-24 shrink-0 text-sm font-medium text-slate-700"><i class="fa-solid fa-credit-card text-indigo-600 mr-1.5"></i>银行卡</span>
+                                            <input type="number" min="0" step="0.01" value="0" data-pos-payment-amount="银行卡刷卡" oninput="updatePosSummary()" class="min-w-0 flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-right font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                            <button type="button" onclick="fillPosPaymentRemaining('银行卡刷卡')" class="shrink-0 px-3 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold">填剩余</button>
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-3 mt-3 text-sm">
+                                        <div class="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2.5"><span class="block text-xs text-slate-500">已分配支付</span><strong id="pos-allocated" class="text-slate-900">¥0.00</strong></div>
+                                        <div class="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2.5"><span class="block text-xs text-slate-500">还差</span><strong id="pos-remaining" class="text-rose-600">¥0.00</strong></div>
                                     </div>
                                 </div>
-                                <div id="pos-cash-panel" class="hidden rounded-2xl bg-amber-50 border border-amber-100 p-4 space-y-3">
+                                <div id="pos-cash-panel" class="rounded-2xl bg-amber-50 border border-amber-100 p-4 space-y-3">
                                     <div class="flex items-center justify-between gap-3">
                                         <label for="pos-received" class="text-sm font-semibold text-amber-900">现金实收</label>
                                         <div class="flex items-center gap-1"><span class="text-amber-700">¥</span><input type="number" id="pos-received" min="0" step="0.01" value="0" oninput="updatePosSummary()" class="w-32 px-3 py-2.5 bg-white border border-amber-200 rounded-xl text-right text-lg font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400"></div>
@@ -921,7 +994,7 @@
                                         <button type="button" onclick="addPosReceived(500)" class="py-2 rounded-lg bg-white border border-amber-200 text-amber-800 text-xs font-semibold">+500</button>
                                         <button type="button" onclick="addPosReceived(1000)" class="py-2 rounded-lg bg-white border border-amber-200 text-amber-800 text-xs font-semibold">+1000</button>
                                     </div>
-                                    <div class="flex items-center justify-between"><span class="text-sm text-amber-800">找零</span><strong id="pos-change" class="text-2xl font-black text-amber-700">¥0.00</strong></div>
+                                    <div class="flex items-center justify-between"><span class="text-sm text-amber-800">现金找零</span><strong id="pos-change" class="text-2xl font-black text-amber-700">¥0.00</strong></div>
                                     <p id="pos-payment-warning" class="hidden text-xs font-medium text-rose-600"></p>
                                 </div>
                                 <div>
@@ -1114,7 +1187,7 @@
                                 <option value="入库">采购入库</option>
                             </select>
                         </div>
-                        <div class="flex flex-wrap items-end gap-3">
+                        <div id="sales-report-print-controls" class="flex flex-wrap items-end gap-3">
                             <div>
                                 <label for="fin-date-from" class="block text-xs font-semibold text-slate-500 mb-1.5">开始日期</label>
                                 <input type="date" id="fin-date-from" onchange="renderFinance()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -1359,7 +1432,8 @@
             PHONES: 'ps_erp_phones_v1',
             ORDERS: 'ps_erp_orders_v1',
             LOGS: 'ps_erp_logs_v1',
-            PRODUCT_CATALOG: 'ps_erp_product_catalog_v1'
+            PRODUCT_CATALOG: 'ps_erp_product_catalog_v1',
+            POS_HELD_ORDERS: 'ps_pos_held_orders_v1'
         };
 
         let confirmCallback = null;
@@ -1481,7 +1555,9 @@
             getLogs: () => JSON.parse(localStorage.getItem(STORAGE_KEYS.LOGS) || '[]'),
             saveLogs: (data) => localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(data)),
             getUsers: () => JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]'),
-            saveUsers: (data) => localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(data))
+            saveUsers: (data) => localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(data)),
+            getPosHeldOrders: () => { const value = readStoredJson(STORAGE_KEYS.POS_HELD_ORDERS, []); return Array.isArray(value) ? value : []; },
+            savePosHeldOrders: (data) => localStorage.setItem(STORAGE_KEYS.POS_HELD_ORDERS, JSON.stringify(data))
         };
 
         /* ==================== 通用 UI 工具 ==================== */
@@ -1594,6 +1670,7 @@
             if (userManagementCard) userManagementCard.classList.toggle('hidden', user.role !== 'admin');
             if (passwordCard) passwordCard.classList.toggle('hidden', user.role !== 'admin');
             if (accountCard) accountCard.classList.toggle('hidden', user.role !== 'admin');
+            updatePosWorkspaceBar();
         }
 
         let authMode = 'login'; // login | setup（首次创建管理员）| change（初始密码强制修改）
@@ -1712,6 +1789,7 @@
 
         function logout() {
             openConfirm('退出登录', '确定要退出当前账号吗？', () => {
+                exitPosWorkspaceMode();
                 sessionStorage.removeItem(STORAGE_KEYS.SESSION);
                 document.getElementById('app-view').classList.add('hidden');
                 document.getElementById('login-view').classList.remove('hidden');
@@ -1738,6 +1816,81 @@
             else showToast('当前账号尚未分配任何功能权限，请联系管理员', 'warning');
         }
 
+
+        /* ==================== POS 挂单预留 ==================== */
+        function getPosHeldOrders() { return db.getPosHeldOrders(); }
+        function savePosHeldOrders(orders) {
+            db.savePosHeldOrders(orders);
+            updatePosHeldCount();
+        }
+        function getPosHeldPhoneIds(exceptHeldOrderId = null) {
+            const ids = new Set();
+            getPosHeldOrders().forEach(order => {
+                if (exceptHeldOrderId && order.id === exceptHeldOrderId) return;
+                (order.cart || []).forEach(item => ids.add(item.id));
+            });
+            return ids;
+        }
+        function findPosHeldOrderForPhone(phoneId, exceptHeldOrderId = null) {
+            return getPosHeldOrders().find(order => order.id !== exceptHeldOrderId && (order.cart || []).some(item => item.id === phoneId)) || null;
+        }
+        function updatePosHeldCount() {
+            const count = getPosHeldOrders().length;
+            ['pos-held-count', 'pos-held-count-inline'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = String(count);
+            });
+            return count;
+        }
+
+        /* ==================== POS 全屏工作台 ==================== */
+        const POS_WORKSPACE_PAGES = ['pos', 'inventory', 'return', 'exchange', 'purchase', 'finance'];
+        let posWorkspaceActive = false;
+        let currentPosWorkspacePage = 'pos';
+        function enterPosWorkspaceMode() {
+            posWorkspaceActive = true;
+            document.getElementById('app-view')?.classList.add('pos-workspace-mode');
+            document.getElementById('pos-workspace-bar')?.classList.remove('hidden');
+            const userEl = document.getElementById('pos-workspace-user');
+            if (userEl) userEl.textContent = getCurrentUser()?.username || '收银员';
+            updatePosWorkspaceBar();
+            updatePosHeldCount();
+        }
+        function exitPosWorkspaceMode() {
+            posWorkspaceActive = false;
+            document.getElementById('app-view')?.classList.remove('pos-workspace-mode');
+            document.getElementById('pos-workspace-bar')?.classList.add('hidden');
+            closePosHeldOrders();
+        }
+        function exitPosWorkspace() {
+            exitPosWorkspaceMode();
+            if (hasPagePermission('dashboard')) switchPage('dashboard');
+            else {
+                const firstAllowed = ['inventory', 'purchase', 'sale', 'return', 'exchange', 'finance'].find(hasPagePermission);
+                if (firstAllowed) switchPage(firstAllowed);
+                else if (isAdmin()) switchPage('settings');
+            }
+        }
+        function updatePosWorkspaceBar() {
+            document.querySelectorAll('[data-pos-workspace-page]').forEach(button => {
+                const page = button.dataset.posWorkspacePage;
+                button.classList.toggle('hidden', !hasPagePermission(page));
+                button.classList.toggle('active', page === currentPosWorkspacePage);
+            });
+            updatePosHeldCount();
+        }
+        function switchPosWorkspacePage(pageId) {
+            if (!POS_WORKSPACE_PAGES.includes(pageId)) return;
+            if (!hasPagePermission(pageId)) return showToast('当前账号没有访问该功能的权限，请联系管理员', 'error');
+            enterPosWorkspaceMode();
+            currentPosWorkspacePage = pageId;
+            switchPage(pageId);
+            updatePosWorkspaceBar();
+            if (pageId === 'finance') {
+                setTimeout(() => document.getElementById('sales-report-print-controls')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+            }
+        }
+
         /* ==================== 路由与导航切换 ==================== */
         const PAGE_TITLES = {
             dashboard: '经营概览',
@@ -1756,6 +1909,14 @@
             if (!hasPagePermission(pageId) && !(pageId === 'settings' && isAdmin())) {
                 showToast('当前账号没有访问该模块的权限，请联系管理员', 'error');
                 return;
+            }
+            if (pageId === 'pos') {
+                currentPosWorkspacePage = 'pos';
+                enterPosWorkspaceMode();
+            } else if (posWorkspaceActive && POS_WORKSPACE_PAGES.includes(pageId)) {
+                currentPosWorkspacePage = pageId;
+            } else if (posWorkspaceActive) {
+                exitPosWorkspaceMode();
             }
             document.querySelectorAll('.page-section').forEach(el => el.classList.add('hidden'));
             document.getElementById(`page-${pageId}`).classList.remove('hidden');
@@ -1783,6 +1944,7 @@
             if (pageId === 'exchange') renderExchangeFormOptions();
             if (pageId === 'finance') renderFinance();
             if (pageId === 'settings') { refreshSystemInfo(); if (isAdmin()) { refreshAdminAccountForm(); renderUserManagement(); } }
+            updatePosWorkspaceBar();
         }
 
         function toggleSidebar() {
@@ -1793,6 +1955,17 @@
         /* ==================== 首页系统公告与操作演示 ==================== */
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
+            {
+                version: '1.0.19',
+                date: '2026-12-31',
+                title: 'POS 全屏工作台、组合支付与挂单',
+                items: [
+                    '打开 POS 后进入覆盖系统首页的全屏工作台，顶部可切换收银台、库存查询、销售退货、销售换货、采购入库和报表打印。',
+                    'POS 支持微信、支付宝、现金、银行卡组合支付，可一键填入剩余金额，现金部分自动计算找零。',
+                    '新增挂单与取单：挂单保存在本机并预留其中手机，其他销售单不能重复出售。',
+                    '组合支付明细会同步记录到销售订单、财务流水和 80mm 收银小票。'
+                ]
+            },
             {
                 version: '1.0.18',
                 date: '2026-12-31',
@@ -1874,7 +2047,7 @@
             {
                 icon: 'fa-cash-register', title: 'POS 收银、销售开单与报表打印', page: 'pos', pageLabel: '去 POS 收银',
                 summary: '柜台收款优先使用 POS 收银；选择在库机器并确认金额后，库存状态会自动更新。',
-                details: ['进入「POS 收银」，扫描 IMEI 或搜索品牌型号连续添加手机。', '核对每台成交价，填写整单优惠并选择支付方式。', '现金收款输入实收金额，系统自动计算找零；确认收款后可打印 80mm 小票。', '销售报表可在财务页面调整列宽和总宽度，先预览再手动确认打印。'],
+                details: ['进入「POS 收银」全屏工作台，扫描 IMEI 或搜索品牌型号连续添加手机；顶部可切换库存、退货、换货、采购和报表打印。', '核对每台成交价和整单优惠，微信、支付宝、现金、银行卡可组合支付并一键填入剩余金额。', '现金部分输入实收金额自动找零；客户暂缓付款时可挂单，挂单手机会被预留，之后从挂单列表取单。', '确认收款后可打印 80mm 小票；销售报表可先预览再手动确认打印。'],
                 note: '开单前请再次核对 IMEI 与实物一致；已售机器不能重复加入销售单。'
             },
             {
@@ -2215,6 +2388,7 @@
         }
 
         function openEditModal(id) {
+            if (findPosHeldOrderForPhone(id)) return showToast('这台手机已在 POS 挂单中预留，请先取单或删除挂单后再编辑', 'warning');
             if (!hasInventoryActionPermission('edit')) return showToast('当前账号没有库存编辑权限，请联系管理员', 'error');
             const p = db.getPhones().find(x => x.id === id);
             if (!p) return;
@@ -2260,6 +2434,7 @@
         });
 
         function deletePhone(id) {
+            if (findPosHeldOrderForPhone(id)) return showToast('这台手机已在 POS 挂单中预留，请先取单或删除挂单后再删除', 'warning');
             if (!hasInventoryActionPermission('delete')) return showToast('当前账号没有库存删除权限，请联系管理员', 'error');
             openConfirm('删除手机记录', '确定要从库存台账中删除这台机器吗？删除后不可恢复。', () => {
                 const phones = db.getPhones().filter(p => p.id !== id);
@@ -2668,7 +2843,8 @@
                 return;
             }
             const inCart = new Set(saleCart.map(item => item.id));
-            saleSearchMatches = db.getPhones().filter(p => p.status === '在库' && !inCart.has(p.id) &&
+            const heldIds = getPosHeldPhoneIds();
+            saleSearchMatches = db.getPhones().filter(p => p.status === '在库' && !inCart.has(p.id) && !heldIds.has(p.id) &&
                 `${p.imei} ${p.brand} ${p.model} ${p.storage} ${p.color}`.toLowerCase().includes(q)).slice(0, 30);
             saleSearchActiveIndex = 0;
             renderSaleSearchResults();
@@ -2719,7 +2895,8 @@
         });
 
         function renderSaleFormOptions() {
-            const inStock = db.getPhones().filter(p => p.status === '在库' && !saleCart.some(item => item.id === p.id));
+            const heldIds = getPosHeldPhoneIds();
+            const inStock = db.getPhones().filter(p => p.status === '在库' && !heldIds.has(p.id) && !saleCart.some(item => item.id === p.id));
             const sel = document.getElementById('sale-phone-id');
             sel.innerHTML = '<option value="">-- 请选择在库手机 --</option>' +
                 inStock.map(p => `<option value="${escapeSaleText(p.id)}">${escapeSaleText(p.brand)} ${escapeSaleText(p.model)} | ${escapeSaleText(p.storage)} ${escapeSaleText(p.color)} | IMEI:${escapeSaleText(p.imei)}</option>`).join('');
@@ -2739,6 +2916,7 @@
 
         function addSalePhoneToCart(id) {
             if (saleCart.some(item => item.id === id)) { showToast('这台手机已经在本单中', 'warning'); return false; }
+            if (findPosHeldOrderForPhone(id)) { showToast('这台手机已在 POS 挂单中预留，不能重复销售', 'warning'); return false; }
             const p = db.getPhones().find(x => x.id === id && x.status === '在库');
             if (!p) { showToast('手机不存在或已不在库存中', 'error'); return false; }
             // 机型确认后自动定位到该台手机的实收价格输入框。
@@ -2812,12 +2990,14 @@
 
         function updateSaleProfitPreview() { updateSaleCartSummary(); }
 
-        function completePhoneSale({ cart, customer = '', phoneNum = '', payment, note = '', source = '销售开单', discount = 0, received = null, change = 0 }) {
+        function completePhoneSale({ cart, customer = '', phoneNum = '', payment, payments = null, note = '', source = '销售开单', discount = 0, received = null, change = 0, heldOrderId = null }) {
             if (!Array.isArray(cart) || !cart.length) throw new Error('请至少添加一台在库手机');
             const phones = db.getPhones();
             const selected = cart.map(item => ({ item, index: phones.findIndex(p => p.id === item.id && p.status === '在库') }));
             if (selected.some(x => x.index === -1)) throw new Error('本单有手机已不在库存中，请刷新后重新选择');
             if (new Set(cart.map(item => item.id)).size !== cart.length) throw new Error('本单存在重复手机，请移除后重试');
+            const heldIds = getPosHeldPhoneIds(heldOrderId);
+            if (cart.some(item => heldIds.has(item.id))) throw new Error('本单有手机已在其他 POS 挂单中预留，不能重复销售');
             if (cart.some(item => !Number.isFinite(Number(item.amount)) || Number(item.amount) < 0)) throw new Error('请检查每台手机的实收金额');
 
             const toCents = value => Math.round(Number(value || 0) * 100);
@@ -2863,7 +3043,7 @@
                     model: `${p.brand} ${p.model} (${p.storage} ${p.color})`,
                     customer, phone: phoneNum, cost: p.cost, amount, profit, payment,
                     status: '已完成', date: today, time: nowTime, note,
-                    source, originalAmount, discount: itemDiscount,
+                    source, originalAmount, discount: itemDiscount, payments: payments || [{ method: payment, amount: fromCents(totalCents) }],
                     batchCount: selected.length,
                     batchSubtotal: fromCents(subtotalCents),
                     batchDiscount: fromCents(discountCents),
@@ -2893,7 +3073,7 @@
                 total: fromCents(totalCents),
                 profit: fromCents(totalProfitCents),
                 orders: createdOrders,
-                customer, phone: phoneNum, payment, note, source,
+                customer, phone: phoneNum, payment, payments: payments || [{ method: payment, amount: fromCents(totalCents) }], note, source,
                 received, change, time: nowTime
             };
         }
@@ -2923,12 +3103,12 @@
         let posCart = [];
         let posSearchMatches = [];
         let posSearchActiveIndex = 0;
-        let posPayment = '微信支付';
         let lastPosReceipt = null;
+        let activePosHeldOrderId = null;
 
         function renderPosPage() {
             renderPosCart();
-            setPosPayment(posPayment);
+            updatePosHeldCount();
             setTimeout(() => document.getElementById('pos-search')?.focus(), 0);
         }
         function searchPosPhones() {
@@ -2943,7 +3123,8 @@
                 return;
             }
             const inCart = new Set(posCart.map(item => item.id));
-            posSearchMatches = db.getPhones().filter(p => p.status === '在库' && !inCart.has(p.id) &&
+            const heldIds = getPosHeldPhoneIds(activePosHeldOrderId);
+            posSearchMatches = db.getPhones().filter(p => p.status === '在库' && !inCart.has(p.id) && !heldIds.has(p.id) &&
                 `${p.imei} ${p.brand} ${p.model} ${p.storage} ${p.color}`.toLowerCase().includes(q)).slice(0, 30);
             posSearchActiveIndex = 0;
             renderPosSearchResults();
@@ -2985,6 +3166,7 @@
             const q = this.value.trim();
             if (!q) return;
             const exact = db.getPhones().find(p => p.status === '在库' && String(p.imei) === q);
+            if (exact && findPosHeldOrderForPhone(exact.id, activePosHeldOrderId)) return showToast('这台手机已在 POS 挂单中预留，请先取单或删除挂单', 'warning');
             if (exact) return selectPosPhone(exact.id);
             if (!posSearchMatches.length) searchPosPhones();
             const chosen = posSearchMatches[posSearchActiveIndex] || posSearchMatches[0];
@@ -2993,6 +3175,7 @@
         });
         function addPosPhoneToCart(id) {
             if (posCart.some(item => item.id === id)) { showToast('这台手机已经在本单中', 'warning'); return false; }
+            if (findPosHeldOrderForPhone(id, activePosHeldOrderId)) { showToast('这台手机已在 POS 挂单中预留，不能重复添加', 'warning'); return false; }
             const p = db.getPhones().find(x => x.id === id && x.status === '在库');
             if (!p) { showToast('手机不存在或已不在库存中', 'error'); return false; }
             posCart.push({ id: p.id, amount: Number(p.price || 0) });
@@ -3012,10 +3195,13 @@
             updatePosSummary();
         }
         function clearPosCart() {
-            if (!posCart.length) return;
-            openConfirm('清空 POS 本单', '确定要移除本单全部手机吗？库存和订单不会受影响。', () => {
-                posCart = [];
-                renderPosCart();
+            if (!posCart.length && !activePosHeldOrderId) return;
+            const message = activePosHeldOrderId
+                ? '当前单来自挂单。清空后这张挂单也会被删除，手机预留将释放。确定继续吗？'
+                : '确定要清空本单手机、客户和支付信息吗？库存和订单不会受影响。';
+            openConfirm('清空 POS 本单', message, () => {
+                if (activePosHeldOrderId) savePosHeldOrders(getPosHeldOrders().filter(order => order.id !== activePosHeldOrderId));
+                resetPosOrderForm();
                 document.getElementById('pos-search').focus();
             });
         }
@@ -3049,14 +3235,51 @@
             }
             updatePosSummary();
         }
+        function getPosPaymentInputs() {
+            return [...document.querySelectorAll('[data-pos-payment-amount]')];
+        }
+        function getPosPaymentsObject() {
+            const payments = {};
+            getPosPaymentInputs().forEach(input => {
+                payments[input.dataset.posPaymentAmount] = Math.max(0, Number(input.value || 0));
+            });
+            return payments;
+        }
+        function setPosPaymentsObject(payments = {}) {
+            getPosPaymentInputs().forEach(input => {
+                input.value = Number(payments[input.dataset.posPaymentAmount] || 0).toFixed(2);
+            });
+        }
+        function clearPosPayments() {
+            setPosPaymentsObject({});
+            document.getElementById('pos-received').value = '0';
+            updatePosSummary();
+        }
+        function fillPosPaymentRemaining(method) {
+            const totals = getPosTotals();
+            const input = getPosPaymentInputs().find(item => item.dataset.posPaymentAmount === method);
+            if (!input) return;
+            const currentCents = Math.round(Number(input.value || 0) * 100);
+            const otherCents = Math.round(totals.allocated * 100) - currentCents;
+            const targetCents = Math.max(0, Math.round(totals.payable * 100) - otherCents);
+            input.value = (targetCents / 100).toFixed(2);
+            if (method === '现金' && Number(document.getElementById('pos-received').value || 0) < targetCents / 100) {
+                document.getElementById('pos-received').value = (targetCents / 100).toFixed(2);
+            }
+            updatePosSummary();
+        }
         function getPosTotals() {
             const phones = db.getPhones();
             const selected = posCart.map(item => ({ item, phone: phones.find(p => p.id === item.id) })).filter(x => x.phone);
             const subtotalCents = selected.reduce((sum, x) => sum + Math.round(Number(x.item.amount || 0) * 100), 0);
             const costCents = selected.reduce((sum, x) => sum + Math.round(Number(x.phone.cost || 0) * 100), 0);
-            const discountInput = document.getElementById('pos-discount');
-            const discountCents = Math.round(Math.max(0, Number(discountInput?.value || 0)) * 100);
+            const discountCents = Math.round(Math.max(0, Number(document.getElementById('pos-discount')?.value || 0)) * 100);
             const payableCents = Math.max(0, subtotalCents - discountCents);
+            const payments = getPosPaymentsObject();
+            const paymentCents = Object.fromEntries(Object.entries(payments).map(([method, amount]) => [method, Math.round(amount * 100)]));
+            const allocatedCents = Object.values(paymentCents).reduce((sum, value) => sum + value, 0);
+            const cashCents = paymentCents['现金'] || 0;
+            const nonCashCents = allocatedCents - cashCents;
             const receivedCents = Math.round(Math.max(0, Number(document.getElementById('pos-received')?.value || 0)) * 100);
             return {
                 count: selected.length,
@@ -3065,10 +3288,17 @@
                 discount: discountCents / 100,
                 payable: payableCents / 100,
                 profit: (payableCents - costCents) / 100,
+                payments,
+                allocated: allocatedCents / 100,
+                remaining: Math.max(0, payableCents - allocatedCents) / 100,
+                overAllocated: Math.max(0, allocatedCents - payableCents) / 100,
+                cashAmount: cashCents / 100,
                 received: receivedCents / 100,
-                change: Math.max(0, receivedCents - payableCents) / 100,
+                change: cashCents ? Math.max(0, receivedCents - cashCents) / 100 : 0,
                 discountTooLarge: discountCents > subtotalCents,
-                cashInsufficient: posPayment === '现金' && receivedCents < payableCents
+                nonCashTooLarge: nonCashCents > payableCents,
+                paymentIncomplete: allocatedCents !== payableCents,
+                cashInsufficient: cashCents > 0 && receivedCents < cashCents
             };
         }
         function updatePosSummary() {
@@ -3084,28 +3314,39 @@
             }
             setText('pos-subtotal', formatMoney(totals.subtotal));
             setText('pos-payable', formatMoney(totals.payable));
+            setText('pos-allocated', formatMoney(totals.allocated));
+            const remainingEl = document.getElementById('pos-remaining');
+            if (remainingEl) {
+                remainingEl.textContent = totals.overAllocated ? `多分配 ${formatMoney(totals.overAllocated)}` : formatMoney(totals.remaining);
+                remainingEl.className = totals.paymentIncomplete ? 'text-rose-600' : 'text-emerald-700';
+            }
             setText('pos-change', formatMoney(totals.change));
             const warning = document.getElementById('pos-payment-warning');
             if (warning) {
-                const message = totals.discountTooLarge ? '整单优惠不能大于成交合计。' : totals.cashInsufficient ? `现金实收不足，还差 ${formatMoney(totals.payable - totals.received)}。` : '';
+                const message = totals.discountTooLarge ? '整单优惠不能大于成交合计。'
+                    : totals.nonCashTooLarge ? '微信、支付宝和银行卡合计不能超过应收金额。'
+                    : totals.overAllocated ? `组合支付多分配 ${formatMoney(totals.overAllocated)}，请调整。`
+                    : totals.remaining ? `组合支付还差 ${formatMoney(totals.remaining)}。`
+                    : totals.cashInsufficient ? `现金实收不足，还差 ${formatMoney(totals.cashAmount - totals.received)}。` : '';
                 warning.textContent = message;
                 warning.classList.toggle('hidden', !message);
             }
             const checkout = document.getElementById('pos-checkout');
-            if (checkout) checkout.disabled = !totals.count || totals.discountTooLarge || totals.cashInsufficient;
+            if (checkout) checkout.disabled = !totals.count || totals.discountTooLarge || totals.paymentIncomplete || totals.nonCashTooLarge || totals.cashInsufficient;
+            updatePosHeldCount();
             return totals;
         }
         function setPosPayment(payment) {
-            posPayment = payment;
-            document.querySelectorAll('[data-pos-payment]').forEach(button => {
-                const active = button.dataset.posPayment === payment;
-                button.className = `pos-payment-btn px-4 py-3 rounded-2xl border text-sm font-semibold transition ${active ? 'bg-emerald-600 border-emerald-600 text-white shadow-md shadow-emerald-600/20' : 'bg-white border-slate-200 text-slate-600 hover:border-emerald-300 hover:text-emerald-700'}`;
-            });
-            document.getElementById('pos-cash-panel')?.classList.toggle('hidden', payment !== '现金');
+            // 兼容旧版单支付调用：把应收金额全部填入指定支付方式。
+            const totals = getPosTotals();
+            const payments = {};
+            payments[payment] = totals.payable;
+            setPosPaymentsObject(payments);
+            document.getElementById('pos-received').value = payment === '现金' ? totals.payable.toFixed(2) : '0';
             updatePosSummary();
         }
         function setPosReceivedExact() {
-            document.getElementById('pos-received').value = getPosTotals().payable.toFixed(2);
+            document.getElementById('pos-received').value = getPosTotals().cashAmount.toFixed(2);
             updatePosSummary();
         }
         function addPosReceived(amount) {
@@ -3113,36 +3354,184 @@
             input.value = (Math.max(0, Number(input.value || 0)) + amount).toFixed(2);
             updatePosSummary();
         }
+        function resetPosOrderForm() {
+            posCart = [];
+            activePosHeldOrderId = null;
+            ['pos-customer', 'pos-phone-num', 'pos-note', 'pos-search'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('pos-discount').value = '0';
+            document.getElementById('pos-received').value = '0';
+            setPosPaymentsObject({});
+            document.getElementById('pos-search-results').classList.add('hidden');
+            renderPosCart();
+        }
         function checkoutPos() {
             if (!hasPagePermission('pos')) return showToast('当前账号没有 POS 收银权限，请联系管理员', 'error');
             const totals = updatePosSummary();
             if (!totals.count) return showToast('请先扫码添加手机', 'error');
             if (totals.discountTooLarge) return showToast('整单优惠不能大于成交合计', 'error');
+            if (totals.nonCashTooLarge) return showToast('微信、支付宝和银行卡合计不能超过应收金额', 'error');
+            if (totals.paymentIncomplete) return showToast(totals.remaining ? `组合支付还差 ${formatMoney(totals.remaining)}` : `组合支付多分配 ${formatMoney(totals.overAllocated)}`, 'error');
             if (totals.cashInsufficient) return showToast('现金实收不足，请补足后再收款', 'error');
+            const payments = Object.entries(totals.payments)
+                .filter(([, amount]) => amount > 0)
+                .map(([method, amount]) => ({ method, amount }));
+            const paymentSummary = payments.length > 1
+                ? `组合支付：${payments.map(item => `${item.method}${formatMoney(item.amount)}`).join(' + ')}`
+                : payments[0]?.method || '免单';
             try {
                 const result = completePhoneSale({
                     cart: posCart,
                     customer: document.getElementById('pos-customer').value.trim(),
                     phoneNum: document.getElementById('pos-phone-num').value.trim(),
-                    payment: posPayment,
+                    payment: paymentSummary,
+                    payments,
                     note: document.getElementById('pos-note').value.trim(),
                     source: 'POS收银',
                     discount: totals.discount,
-                    received: posPayment === '现金' ? totals.received : totals.payable,
-                    change: posPayment === '现金' ? totals.change : 0
+                    received: totals.cashAmount ? totals.received : totals.payable,
+                    change: totals.change,
+                    heldOrderId: activePosHeldOrderId
                 });
                 lastPosReceipt = { ...result, cashier: getCurrentUser()?.username || '' };
-                posCart = [];
-                ['pos-customer', 'pos-phone-num', 'pos-note', 'pos-search'].forEach(id => document.getElementById(id).value = '');
-                document.getElementById('pos-discount').value = '0';
-                document.getElementById('pos-received').value = '0';
-                document.getElementById('pos-search-results').classList.add('hidden');
-                renderPosCart();
+                if (activePosHeldOrderId) savePosHeldOrders(getPosHeldOrders().filter(order => order.id !== activePosHeldOrderId));
+                resetPosOrderForm();
                 showPosReceiptPreview();
                 showToast(`POS 收款成功！${result.count} 台手机应收 ${formatMoney(result.total)}${result.change ? `，找零 ${formatMoney(result.change)}` : ''}`, 'success');
             } catch (error) {
                 showToast(error.message || 'POS 收款失败', 'error');
             }
+        }
+
+        function snapshotCurrentPosOrder(existingId = null) {
+            const totals = getPosTotals();
+            const phones = db.getPhones();
+            const now = getNowTimeStr();
+            const existing = existingId ? getPosHeldOrders().find(order => order.id === existingId) : null;
+            return {
+                id: existingId || `HOLD${Date.now().toString().slice(-8)}`,
+                createdAt: existing?.createdAt || now,
+                updatedAt: now,
+                cashier: getCurrentUser()?.username || '',
+                cart: posCart.map(item => {
+                    const phone = phones.find(p => p.id === item.id);
+                    return { id: item.id, imei: phone?.imei || '', model: phone ? `${phone.brand} ${phone.model} (${phone.storage} ${phone.color})` : '', amount: Number(item.amount || 0) };
+                }),
+                customer: document.getElementById('pos-customer').value.trim(),
+                phone: document.getElementById('pos-phone-num').value.trim(),
+                note: document.getElementById('pos-note').value.trim(),
+                discount: Number(document.getElementById('pos-discount').value || 0),
+                payments: getPosPaymentsObject(),
+                cashReceived: Number(document.getElementById('pos-received').value || 0),
+                subtotal: totals.subtotal,
+                payable: totals.payable,
+                count: totals.count
+            };
+        }
+        function persistCurrentPosOrderAsHeld() {
+            if (!posCart.length) return null;
+            const held = snapshotCurrentPosOrder(activePosHeldOrderId);
+            const orders = getPosHeldOrders().filter(order => order.id !== held.id);
+            orders.unshift(held);
+            savePosHeldOrders(orders);
+            return held;
+        }
+        function holdCurrentPosOrder() {
+            if (!posCart.length) return showToast('当前没有可挂单的手机', 'warning');
+            const held = persistCurrentPosOrderAsHeld();
+            resetPosOrderForm();
+            document.getElementById('pos-search')?.focus();
+            showToast(`已挂单：${held.count} 台手机，应收 ${formatMoney(held.payable)}，手机已预留`, 'success');
+        }
+        function openPosHeldOrders() {
+            renderPosHeldOrders();
+            const modal = document.getElementById('pos-held-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function closePosHeldOrders() {
+            const modal = document.getElementById('pos-held-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+        function renderPosHeldOrders() {
+            const box = document.getElementById('pos-held-list');
+            const orders = getPosHeldOrders();
+            updatePosHeldCount();
+            if (!orders.length) {
+                box.innerHTML = `<div class="py-14 text-center"><div class="w-14 h-14 mx-auto rounded-3xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl"><i class="fa-solid fa-pause"></i></div><div class="font-semibold text-slate-700 mt-4">暂无挂单</div><div class="text-xs text-slate-400 mt-1">在收银台添加手机后，点击「挂单本单」即可保存。</div></div>`;
+                return;
+            }
+            box.innerHTML = orders.map(order => {
+                const active = order.id === activePosHeldOrderId;
+                const items = (order.cart || []).map(item => `<div class="flex justify-between gap-3 text-xs text-slate-500"><span class="truncate">${escapeSaleText(item.model || '手机')} · IMEI ${escapeSaleText(item.imei || '-')}</span><span class="shrink-0">${formatMoney(item.amount)}</span></div>`).join('');
+                return `<div class="bg-white rounded-2xl border ${active ? 'border-emerald-300 ring-2 ring-emerald-100' : 'border-slate-200'} p-4 shadow-sm">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <div class="font-bold text-slate-900">${escapeSaleText(order.customer || '散客')}${order.phone ? ` · ${escapeSaleText(order.phone)}` : ''} ${active ? '<span class="ml-2 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px]">正在取单</span>' : ''}</div>
+                            <div class="text-xs text-slate-400 mt-1">挂单号 ${escapeSaleText(order.id)} · ${escapeSaleText(order.updatedAt || order.createdAt || '')} · 收银员 ${escapeSaleText(order.cashier || '-')}</div>
+                        </div>
+                        <div class="text-right"><div class="text-xs text-slate-400">${order.count || order.cart?.length || 0} 台 · 应收</div><div class="text-xl font-black text-emerald-700">${formatMoney(order.payable)}</div></div>
+                    </div>
+                    <div class="mt-3 space-y-1">${items}</div>
+                    ${order.note ? `<div class="text-xs text-slate-400 mt-2">备注：${escapeSaleText(order.note)}</div>` : ''}
+                    <div class="flex justify-end gap-2 mt-4">
+                        <button type="button" onclick="deletePosHeldOrder('${String(order.id).replace(/'/g, "\'")}')" class="px-4 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-sm font-medium">删除挂单</button>
+                        <button type="button" ${active ? 'disabled' : ''} onclick="resumePosHeldOrder('${String(order.id).replace(/'/g, "\'")}')" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-sm font-semibold">${active ? '已在收银台' : '取单收款'}</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+        function applyPosHeldOrder(order) {
+            const phones = db.getPhones();
+            const available = [];
+            const missing = [];
+            (order.cart || []).forEach(item => {
+                const phone = phones.find(p => p.id === item.id && p.status === '在库');
+                if (phone) available.push({ id: item.id, amount: Number(item.amount || 0) });
+                else missing.push(item);
+            });
+            if (!available.length) {
+                showToast('这张挂单中的手机已不在库存中，无法取单', 'error');
+                return false;
+            }
+            posCart = available;
+            activePosHeldOrderId = order.id;
+            document.getElementById('pos-customer').value = order.customer || '';
+            document.getElementById('pos-phone-num').value = order.phone || '';
+            document.getElementById('pos-note').value = order.note || '';
+            document.getElementById('pos-discount').value = Number(order.discount || 0).toFixed(2);
+            setPosPaymentsObject(order.payments || {});
+            document.getElementById('pos-received').value = Number(order.cashReceived || 0).toFixed(2);
+            closePosHeldOrders();
+            switchPosWorkspacePage('pos');
+            renderPosCart();
+            if (missing.length) showToast(`已取单，但有 ${missing.length} 台手机已不在库存中，未加入本单`, 'warning');
+            else showToast(`已取回挂单：${available.length} 台手机，应收 ${formatMoney(getPosTotals().payable)}`, 'success');
+            return true;
+        }
+        function resumePosHeldOrder(id) {
+            const order = getPosHeldOrders().find(item => item.id === id);
+            if (!order) return showToast('挂单不存在或已被删除', 'error');
+            if (posCart.length && activePosHeldOrderId !== id) {
+                openConfirm('取单前先挂起当前单', '当前收银台已有未完成订单。确认后会先把当前单挂起，再取回所选挂单，避免覆盖。', () => {
+                    persistCurrentPosOrderAsHeld();
+                    const refreshed = getPosHeldOrders().find(item => item.id === id);
+                    if (refreshed) applyPosHeldOrder(refreshed);
+                });
+                return;
+            }
+            applyPosHeldOrder(order);
+        }
+        function deletePosHeldOrder(id) {
+            const order = getPosHeldOrders().find(item => item.id === id);
+            if (!order) return;
+            openConfirm('删除 POS 挂单', `确定删除这张 ${order.count || order.cart?.length || 0} 台手机的挂单吗？删除后手机预留将释放。`, () => {
+                savePosHeldOrders(getPosHeldOrders().filter(item => item.id !== id));
+                if (activePosHeldOrderId === id) resetPosOrderForm();
+                renderPosHeldOrders();
+                showToast('挂单已删除，手机预留已释放', 'success');
+            });
         }
         function buildPosReceiptHtml(receipt) {
             const rows = receipt.orders.map((order, index) => `
@@ -3164,8 +3553,8 @@
                 <div class="row"><span>成交合计</span><span>${formatMoney(receipt.subtotal)}</span></div>
                 <div class="row"><span>整单优惠</span><span>-${formatMoney(receipt.discount)}</span></div>
                 <div class="row total"><span>应收金额</span><span>${formatMoney(receipt.total)}</span></div>
-                <div class="row"><span>支付方式</span><span>${escapeSaleText(receipt.payment)}</span></div>
-                <div class="row"><span>实收金额</span><span>${formatMoney(receipt.received)}</span></div>
+                ${(receipt.payments && receipt.payments.length ? receipt.payments : [{ method: receipt.payment, amount: receipt.total }]).map(item => `<div class="row"><span>${escapeSaleText(item.method)}</span><span>${formatMoney(item.amount)}</span></div>`).join('')}
+                <div class="row"><span>现金实收</span><span>${formatMoney(receipt.received)}</span></div>
                 <div class="row"><span>找零</span><span>${formatMoney(receipt.change)}</span></div>
                 ${receipt.note ? `<div class="line"></div><div class="muted">备注：${escapeSaleText(receipt.note)}</div>` : ''}
                 <div class="thanks">感谢您的惠顾<br>请妥善保管本小票</div>
@@ -3380,7 +3769,8 @@
         function searchExchangeNewPhones() {
             const q = exchangeSearchText(document.getElementById('exc-new-search').value);
             const box = document.getElementById('exc-new-results');
-            const phones = db.getPhones().filter(p => p.status === '在库');
+            const heldIds = getPosHeldPhoneIds();
+            const phones = db.getPhones().filter(p => p.status === '在库' && !heldIds.has(p.id));
             const matches = q ? phones.filter(p => [p.id, p.imei, p.brand, p.model, p.storage, p.color]
                 .some(v => exchangeSearchText(v).includes(q))).slice(0, 30) : [];
             box.innerHTML = matches.map(p => `<button type="button" data-phone-id="${p.id}" class="w-full text-left px-3 py-2.5 border-b border-slate-100 last:border-0 hover:bg-purple-50 text-sm"><span class="font-semibold text-slate-800">${p.brand} ${p.model}</span><span class="text-slate-500"> | ${p.storage || ''} ${p.color || ''}</span><span class="block text-xs text-slate-500 mt-0.5">IMEI：${p.imei} · 当前标价：${formatMoney(p.price)}</span></button>`).join('');
@@ -3389,6 +3779,7 @@
         }
 
         function selectExchangeNewPhone(phoneId) {
+            if (findPosHeldOrderForPhone(phoneId)) { showToast('这台手机已在 POS 挂单中预留，不能用作换货新机', 'warning'); return false; }
             const p = db.getPhones().find(x => x.id === phoneId && x.status === '在库');
             if (!p) return false;
             document.getElementById('exc-new-phone-id').innerHTML = `<option value="${p.id}">${p.brand} ${p.model}</option>`;
@@ -3519,6 +3910,10 @@
 
             if (oIdx === -1 || newPIdx === -1 || !Number.isFinite(newSalePrice) || newSalePrice < 0) {
                 showToast('请完成原机、新替换机和新机成交售价的选择', 'error');
+                return;
+            }
+            if (findPosHeldOrderForPhone(newPhoneId)) {
+                showToast('新替换机已在 POS 挂单中预留，不能换货', 'error');
                 return;
             }
 
@@ -3947,6 +4342,7 @@
                 db.savePhones([]);
                 db.saveOrders([]);
                 db.saveLogs([]);
+                db.savePosHeldOrders([]);
                 localStorage.removeItem(STORAGE_KEYS.PRODUCT_CATALOG);
                 renderDashboard();
                 showToast('业务数据已清空', 'success');
