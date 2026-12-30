@@ -32,6 +32,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
+          $PSNativeCommandUseErrorActionPreference = $false
           $version = node -p "require('./package.json').version"
           $tag = "v$version"
           git fetch origin --tags
@@ -88,6 +89,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          $PSNativeCommandUseErrorActionPreference = $false
           $tag = $env:RELEASE_TAG
           $version = node -p "require('./package.json').version"
           gh release view $tag --repo "${{ github.repository }}" *> $null
