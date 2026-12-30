@@ -75,14 +75,14 @@ function decryptPortableBackup(envelope, password) {
 }
 async function getLocalStorageSnapshot(reason) {
   if (!win || win.isDestroyed()) throw new Error('应用窗口尚未准备好，无法读取业务数据');
-  const data = await win.webContents.executeJavaScript(\`(() => {
+  const data = await win.webContents.executeJavaScript(`(() => {
     const items = {};
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       items[key] = localStorage.getItem(key);
     }
     return items;
-  })()\`, true);
+  })()`, true);
   return {
     format: 'zhilian-phone-shop-backup',
     schemaVersion: 1,
@@ -98,7 +98,7 @@ async function createLocalBackup(reason = 'manual') {
   const encrypted = safeStorage.encryptString(JSON.stringify(snapshot)).toString('base64');
   await fs.mkdir(backupDir(), { recursive: true });
   const stamp = snapshot.createdAt.replace(/[:.]/g, '-');
-  const file = path.join(backupDir(), \`phone-shop-\${stamp}.psbackup\`);
+  const file = path.join(backupDir(), `phone-shop-${stamp}.psbackup`);
   await fs.writeFile(file, JSON.stringify({
     format: 'zhilian-encrypted-backup',
     encryption: 'Windows user-bound safeStorage',
@@ -118,7 +118,7 @@ async function createCloudBackup(reason = 'manual') {
   const envelope = encryptPortableBackup(snapshot, password);
   await fs.mkdir(config.folder, { recursive: true });
   const stamp = snapshot.createdAt.replace(/[:.]/g, '-');
-  const file = path.join(config.folder, \`智联进销存备份-\${stamp}.psbackup\`);
+  const file = path.join(config.folder, `智联进销存备份-${stamp}.psbackup`);
   const temp = file + '.tmp';
   await fs.writeFile(temp, JSON.stringify(envelope, null, 2), { mode: 0o600 });
   await fs.rename(temp, file);
@@ -151,12 +151,12 @@ async function restoreCloudBackup(file, password) {
   const snapshot = decryptPortableBackup(raw, password);
   if (!win || win.isDestroyed()) throw new Error('应用窗口尚未准备好，无法恢复数据');
   const payload = JSON.stringify(snapshot.localStorage);
-  await win.webContents.executeJavaScript(\`(() => {
-    const values = JSON.parse(\${JSON.stringify(payload)});
+  await win.webContents.executeJavaScript(`(() => {
+    const values = JSON.parse(${JSON.stringify(payload)});
     localStorage.clear();
     for (const [key, value] of Object.entries(values)) localStorage.setItem(key, String(value));
     return true;
-  })()\`, true);
+  })()`, true);
   await appendUpdateLog('restore', '已从 OneDrive 备份恢复数据', { backupFile: path.basename(file), backupCreatedAt: snapshot.createdAt });
   win.webContents.reload();
   return { ok: true, createdAt: snapshot.createdAt, appVersion: snapshot.appVersion };
@@ -196,15 +196,13 @@ function createWindow() {
 }
 async function pollCloudBackup() {
   const config = await readCloudConfig();
-  if (!config || !win || win.isDestroyed() || !win.webContents.isLoadingMainFrame()) {
-    if (!config) return;
-  }
+  if (!config || !win || win.isDestroyed() || win.webContents.isLoadingMainFrame()) return;
   try {
-    const data = await win.webContents.executeJavaScript(\`(() => {
+    const data = await win.webContents.executeJavaScript(`(() => {
       const items = {};
       for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); items[k] = localStorage.getItem(k); }
       return items;
-    })()\`, true);
+    })()`, true);
     const hash = crypto.createHash('sha256').update(JSON.stringify(data)).digest('hex');
     if (lastDataHash === null) lastDataHash = hash;
     else if (hash !== lastDataHash) { lastDataHash = hash; lastChangeAt = Date.now(); }
