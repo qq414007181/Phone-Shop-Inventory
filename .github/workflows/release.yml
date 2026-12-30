@@ -66,11 +66,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Failed to upload release assets." }
           $assets = gh release view $tag --repo "${{ github.repository }}" --json assets | ConvertFrom-Json
           $names = @($assets.assets | ForEach-Object { $_.name })
-          $publishedExe = @($names | Where-Object { $_ -match '\\.exe
- -and $_ -notmatch 'uninstaller' })
-          $publishedBlockmap = @($names | Where-Object { $_ -match '\\.exe\\.blockmap
- })
-          if ($publishedExe.Count -lt 1) { throw "Release installer EXE is missing. Assets: $($names -join ', ')" }
-          if ($publishedBlockmap.Count -lt 1) { throw "Release EXE blockmap is missing. Assets: $($names -join ', ')" }
-          if ($names -notcontains "latest.yml") { throw "Release latest.yml is missing. Assets: $($names -join ', ')" }
-          Write-Host "Release assets verified: $($names -join ', ')"
+          $publishedExe = @($names | Where-Object { $_.EndsWith(".exe") -and -not $_.Contains("uninstaller") })
+          $publishedBlockmap = @($names | Where-Object { $_.EndsWith(".exe.blockmap") })
+          if ($publishedExe.Count -lt 1) { throw "Release installer EXE is missing. Assets: $($names -join ", ")" }
+          if ($publishedBlockmap.Count -lt 1) { throw "Release EXE blockmap is missing. Assets: $($names -join ", ")" }
+          if ($names -notcontains "latest.yml") { throw "Release latest.yml is missing. Assets: $($names -join ", ")" }
+          Write-Host "Release assets verified: $($names -join ", ")"
