@@ -17,7 +17,7 @@ function check(label, code) {
   }
 }
 
-for (const file of ['main.js', 'preload.js']) {
+for (const file of ['main.js', 'preload.js', 'scripts/check-syntax.js', 'scripts/release-guard.js', 'scripts/publish-release.js']) {
   check(file, fs.readFileSync(path.join(root, file), 'utf8'));
 }
 
