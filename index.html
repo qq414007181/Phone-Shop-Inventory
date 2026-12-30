@@ -1,0 +1,2947 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智联手机店 - 进销存管理系统</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 FontAwesome 图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- 配置字体与自定义主题 -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background-color: #f4f6f9;
+        }
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* 侧边栏过渡动画 */
+        .sidebar-link.active {
+            background: linear-gradient(90deg, #2563eb 0%, #3b82f6 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased overflow-x-hidden">
+
+    <!-- 全局 Toast 消息提示容器 -->
+    <div id="toast-container" class="fixed top-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 自定义确认模态框 (替代 native confirm/alert) -->
+    <div id="confirm-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 fade-in">
+            <div class="flex items-center gap-3 mb-3">
+                <div id="confirm-icon" class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-bold text-slate-900">确认操作</h3>
+            </div>
+            <p id="confirm-message" class="text-slate-600 text-sm mb-6 leading-relaxed">您确定要执行此操作吗？</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-medium transition">取消</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 text-sm font-medium transition shadow-sm">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑库存手机模态框 -->
+    <div id="edit-phone-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-pen-to-square text-blue-600 mr-2"></i>编辑手机信息</h3>
+                <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 w-8 h-8 rounded-lg flex items-center justify-center hover:bg-slate-200/50 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="edit-phone-form" class="p-6 space-y-4">
+                <input type="hidden" id="edit-phone-id">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">品牌</label>
+                        <input type="text" id="edit-brand" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">型号</label>
+                        <input type="text" id="edit-model" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">存储规格</label>
+                        <input type="text" id="edit-storage" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">颜色</label>
+                        <input type="text" id="edit-color" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">进货价 (¥)</label>
+                        <input type="number" step="0.01" id="edit-cost" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">供应商</label>
+                    <input type="text" id="edit-supplier" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">状态</label>
+                    <select id="edit-status" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="在库">在库</option>
+                        <option value="待检修">待检修</option>
+                    </select>
+                </div>
+                <div class="pt-3 flex justify-end gap-3 border-t border-slate-100">
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-medium">取消</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 text-sm font-medium shadow-sm">保存修改</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== 1. 登录页面视图 ==================== -->
+    <div id="login-view" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-4">
+        <div class="max-w-md w-full bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl overflow-hidden border border-white/20 fade-in">
+            <div class="p-8 sm:p-10">
+                <div class="flex flex-col items-center mb-8">
+                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-500 text-white flex items-center justify-center text-3xl shadow-lg shadow-blue-500/30 mb-4">
+                        <i class="fa-solid fa-mobile-screen-button"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold text-slate-900 tracking-tight">智联手机店进销存</h1>
+                    <p class="text-sm text-slate-500 mt-1">专业IMEI串号级数码零售管理系统</p>
+                </div>
+
+                <form id="login-form" class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">管理员账号</label>
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                                <i class="fa-solid fa-user"></i>
+                            </span>
+                            <input type="text" id="login-username" value="admin" required placeholder="请输入管理员账号"
+                                class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">登录密码</label>
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                                <i class="fa-solid fa-lock"></i>
+                            </span>
+                            <input type="password" id="login-password" value="123456" required placeholder="请输入登录密码"
+                                class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                        </div>
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold text-sm hover:from-blue-700 hover:to-indigo-700 shadow-lg shadow-blue-600/25 transition transform active:scale-[0.99]">
+                        安全登录系统 <i class="fa-solid fa-arrow-right ml-1.5"></i>
+                    </button>
+                </form>
+
+                <div class="mt-6 p-3.5 rounded-xl bg-blue-50 border border-blue-100 text-center">
+                    <p class="text-xs text-blue-700 font-medium">
+                        <i class="fa-solid fa-circle-info mr-1"></i>演示环境默认账号：<span class="font-bold">admin</span> &nbsp;|&nbsp; 默认密码：<span class="font-bold">123456</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 主系统布局视图 ==================== -->
+    <div id="app-view" class="hidden min-h-screen flex bg-[#f4f6f9]">
+
+        <!-- 移动端侧边栏遮罩 -->
+        <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
+
+        <!-- 左侧深色侧边栏导航 -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-300 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
+            <!-- 品牌 Logo -->
+            <div class="h-16 flex items-center px-6 border-b border-slate-800/80 gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-500 to-indigo-500 text-white flex items-center justify-center text-lg shadow">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                </div>
+                <div>
+                    <div class="text-white font-bold text-sm tracking-wide">智联手机店</div>
+                    <div class="text-[11px] text-slate-400">进销存管理 v2.0</div>
+                </div>
+            </div>
+
+            <!-- 导航菜单 -->
+            <nav class="flex-1 px-3 py-5 space-y-1.5 overflow-y-auto">
+                <button onclick="switchPage('dashboard')" data-page="dashboard" class="sidebar-link active w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-800 hover:text-white">
+                    <i class="fa-solid fa-chart-pie w-5 text-center"></i> 经营概览
+                </button>
+                <div class="px-4 pt-3 pb-1 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">核心业务</div>
+                <button onclick="switchPage('inventory')" data-page="inventory" class="sidebar-link w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-800 hover:text-white">
+                    <i class="fa-solid fa-boxes-stacked w-5 text-center"></i> 库存管理
+                </button>
+                <button onclick="switchPage('purchase')" data-page="purchase" class="sidebar-link w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-800 hover:text-white">
+                    <i class="fa-solid fa-truck-ramp-box w-5 text-center"></i> 采购入库
+                </button>
+                <button onclick="switchPage('sale')" data-page="sale" class="sidebar-link w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-800 hover:text-white">
+                    <i class="fa-solid fa-cash-register w-5 text-center"></i> 销售开单
+                </button>
+                <button onclick="switchPage('return')" data-page="return" class="sidebar-link w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-800 hover:text-white">
+                    <i class="fa-solid fa-rotate-left w-5 text-center"></i> 销售退货
+                </button>
+                <button onclick="switchPage('exchange')" data-page="exchange" class="sidebar-link w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-800 hover:text-white">
+                    <i class="fa-solid fa-right-left w-5 text-center"></i> 销售换货
+                </button>
+                <div class="px-4 pt-3 pb-1 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">报表与系统</div>
+                <button onclick="switchPage('finance')" data-page="finance" class="sidebar-link w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-800 hover:text-white">
+                    <i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i> 财务流水报表
+                </button>
+                <button onclick="switchPage('settings')" data-page="settings" class="sidebar-link w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-800 hover:text-white">
+                    <i class="fa-solid fa-gear w-5 text-center"></i> 系统设置
+                </button>
+            </nav>
+
+            <!-- 底部用户信息 -->
+            <div class="p-4 border-t border-slate-800/80">
+                <div class="flex items-center justify-between px-2">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-blue-600/20 text-blue-400 flex items-center justify-center text-sm font-bold">
+                            A
+                        </div>
+                        <div>
+                            <div class="text-xs font-semibold text-white" id="sidebar-username">admin</div>
+                            <div class="text-[10px] text-emerald-400 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>在线</div>
+                        </div>
+                    </div>
+                    <button onclick="logout()" title="退出登录" class="text-slate-400 hover:text-rose-400 p-2 rounded-lg hover:bg-slate-800 transition">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 右侧主区域 -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <!-- 顶部栏 -->
+            <header class="h-16 bg-white border-b border-slate-200/80 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-20">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                    <h2 id="page-title" class="text-lg font-bold text-slate-900">经营概览</h2>
+                </div>
+                <div class="flex items-center gap-3 sm:gap-4">
+                    <span id="current-date" class="hidden sm:inline-block text-xs font-medium text-slate-500 bg-slate-100 px-3 py-1.5 rounded-full"></span>
+                    <button onclick="switchPage('sale')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-medium transition shadow-sm flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">快速开单</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- 主内容区 -->
+            <main class="flex-1 p-4 sm:p-6 overflow-y-auto">
+
+                <!-- 1. 经营概览（仪表盘） -->
+                <section id="page-dashboard" class="page-section space-y-6 fade-in">
+                    <!-- 核心指标卡片 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-slate-500 mb-1">今日销售额</p>
+                                <h3 id="stat-today-sales" class="text-2xl font-bold text-slate-900">¥0</h3>
+                                <p class="text-[11px] text-emerald-600 mt-1"><i class="fa-solid fa-arrow-trend-up mr-1"></i>实时扣减退货</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-yen-sign"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-slate-500 mb-1">今日毛利</p>
+                                <h3 id="stat-today-profit" class="text-2xl font-bold text-emerald-600">¥0</h3>
+                                <p class="text-[11px] text-slate-400 mt-1">实收 - 进货成本</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-chart-line"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-slate-500 mb-1">当前在库总台数</p>
+                                <h3 id="stat-stock-count" class="text-2xl font-bold text-slate-900">0 <span class="text-sm font-normal text-slate-500">台</span></h3>
+                                <p id="stat-repair-count" class="text-[11px] text-amber-600 mt-1">含待检修 0 台</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-mobile-screen"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-slate-500 mb-1">库存总价值 (进价)</p>
+                                <h3 id="stat-stock-value" class="text-2xl font-bold text-slate-900">¥0</h3>
+                                <p class="text-[11px] text-slate-400 mt-1">在库手机成本合计</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-vault"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 快捷操作区 -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                        <h3 class="text-sm font-bold text-slate-900 mb-4">快捷业务操作</h3>
+                        <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                            <button onclick="switchPage('inventory')" class="flex flex-col items-center justify-center p-4 rounded-xl bg-cyan-50/70 hover:bg-cyan-100/80 border border-cyan-100 text-cyan-700 transition group">
+                                <div class="w-10 h-10 rounded-xl bg-cyan-600 text-white flex items-center justify-center mb-2 group-hover:scale-105 transition shadow-sm"><i class="fa-solid fa-magnifying-glass"></i></div>
+                                <span class="text-sm font-semibold">库存查询</span>
+                            </button>
+                            <button onclick="switchPage('sale')" class="flex flex-col items-center justify-center p-4 rounded-xl bg-blue-50/70 hover:bg-blue-100/80 border border-blue-100 text-blue-700 transition group">
+                                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center mb-2 group-hover:scale-105 transition shadow-sm"><i class="fa-solid fa-cash-register"></i></div>
+                                <span class="text-sm font-semibold">快速开单</span>
+                            </button>
+                            <button onclick="switchPage('purchase')" class="flex flex-col items-center justify-center p-4 rounded-xl bg-emerald-50/70 hover:bg-emerald-100/80 border border-emerald-100 text-emerald-700 transition group">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center mb-2 group-hover:scale-105 transition shadow-sm"><i class="fa-solid fa-truck-ramp-box"></i></div>
+                                <span class="text-sm font-semibold">采购入库</span>
+                            </button>
+                            <button onclick="switchPage('return')" class="flex flex-col items-center justify-center p-4 rounded-xl bg-rose-50/70 hover:bg-rose-100/80 border border-rose-100 text-rose-700 transition group">
+                                <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center mb-2 group-hover:scale-105 transition shadow-sm"><i class="fa-solid fa-rotate-left"></i></div>
+                                <span class="text-sm font-semibold">销售退货</span>
+                            </button>
+                            <button onclick="switchPage('exchange')" class="flex flex-col items-center justify-center p-4 rounded-xl bg-purple-50/70 hover:bg-purple-100/80 border border-purple-100 text-purple-700 transition group">
+                                <div class="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center mb-2 group-hover:scale-105 transition shadow-sm"><i class="fa-solid fa-right-left"></i></div>
+                                <span class="text-sm font-semibold">销售换货</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 最近业务动态列表 -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-slate-900">最近业务动态</h3>
+                            <button onclick="switchPage('finance')" class="text-xs text-blue-600 hover:text-blue-700 font-medium">查看全部报表 <i class="fa-solid fa-angle-right ml-0.5"></i></button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead class="bg-slate-50/80 text-slate-500 text-xs font-semibold">
+                                    <tr>
+                                        <th class="px-5 py-3">业务类型</th>
+                                        <th class="px-5 py-3">手机型号 / IMEI</th>
+                                        <th class="px-5 py-3">金额变动</th>
+                                        <th class="px-5 py-3">经办 / 客户</th>
+                                        <th class="px-5 py-3">时间</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dashboard-recent-list" class="divide-y divide-slate-100 text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. 库存管理（手机台账） -->
+                <section id="page-inventory" class="page-section hidden space-y-5 fade-in">
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
+                        <div class="flex flex-wrap items-center gap-3 flex-1">
+                            <div class="relative flex-1 min-w-[200px]">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                <input type="text" id="inv-search" oninput="renderInventory()" placeholder="搜索品牌、型号、颜色、IMEI串号..."
+                                    class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <select id="inv-brand-filter" onchange="renderInventory()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">所有品牌</option>
+                            </select>
+                            <span class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-sm font-medium whitespace-nowrap"><i class="fa-solid fa-circle-check mr-1"></i>仅显示当前在库</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="text-xs text-slate-500 whitespace-nowrap" for="inv-sort">报表排列</label>
+                            <select id="inv-sort" onchange="renderInventory()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="brand">按品牌排列</option>
+                                <option value="inTime">按入库时间排列（最新在前）</option>
+                            </select>
+                            <button onclick="downloadInventoryImportTemplate()" class="px-3 py-2 bg-slate-600 hover:bg-slate-700 text-white rounded-xl text-sm font-medium shadow-sm flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-csv"></i> 下载导入模板
+                            </button>
+                            <label id="inventory-import-label" class="px-3 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-file-import"></i> 批量导入
+                                <input id="inventory-import-file" type="file" accept=".csv,text/csv" class="hidden" onchange="handleInventoryImportFile(event)">
+                            </label>
+                            <button onclick="exportInventoryReport()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium shadow-sm flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-export"></i> 导出报表
+                            </button>
+                            <button onclick="printInventoryReport()" class="px-3 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-xl text-sm font-medium shadow-sm flex items-center gap-1.5">
+                                <i class="fa-solid fa-print"></i> 打印报表
+                            </button>
+                            <button onclick="switchPage('batch-price')" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-medium shadow-sm flex items-center gap-1.5">
+                                <i class="fa-solid fa-tags"></i> 批量调价
+                            </button>
+                            <button onclick="switchPage('purchase')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium shadow-sm flex items-center gap-1.5">
+                                <i class="fa-solid fa-plus"></i> 采购入库
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 库存台账表格 -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                        <div class="overflow-auto max-h-[62vh]" style="overscroll-behavior:contain">
+                            <table class="w-full text-left border-collapse whitespace-nowrap">
+                                <thead class="bg-slate-50 text-slate-500 text-xs font-semibold sticky top-0 z-10">
+                                    <tr>
+                                        <th class="px-5 py-3.5">IMEI 串号</th>
+                                        <th class="px-5 py-3.5">品牌 / 型号</th>
+                                        <th class="px-5 py-3.5">规格 / 颜色</th>
+                                        <th class="px-5 py-3.5">进货价</th>
+                                        <th class="px-5 py-3.5">供应商</th>
+                                        <th class="px-5 py-3.5">入库时间</th>
+                                        <th class="px-5 py-3.5">状态</th>
+                                        <th class="px-5 py-3.5 text-right">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inventory-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                            </table>
+                        </div>
+                        <div id="inventory-empty" class="hidden py-12 text-center text-slate-400 text-sm">
+                            <i class="fa-solid fa-box-open text-3xl mb-2 block opacity-40"></i>
+                            没有找到符合条件的手机记录
+                        </div>
+                        <div class="border-t border-slate-200 bg-slate-50 px-5 py-4 flex flex-wrap items-center justify-between gap-2 sticky bottom-0 z-20 shadow-[0_-3px_8px_rgba(15,23,42,0.06)]">
+                            <span class="text-sm text-slate-500">当前筛选在库设备：<strong id="inventory-total-count" class="text-slate-800">0</strong> 台</span>
+                            <span class="text-sm font-semibold text-slate-700">进货价总价：<strong id="inventory-total-cost" class="text-lg text-emerald-700">¥0.00</strong></span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2.5 库存批量调价（独立子页面） -->
+                <section id="page-batch-price" class="page-section hidden max-w-4xl mx-auto space-y-5 fade-in">
+                    <div class="flex items-center justify-between">
+                        <div class="text-xs text-slate-500 flex items-center gap-2">
+                            <button onclick="switchPage('inventory')" class="hover:text-blue-600 font-medium"><i class="fa-solid fa-arrow-left mr-1"></i>返回库存管理</button>
+                            <span>/</span>
+                            <span class="text-slate-800 font-semibold">库存批量调价</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+                            <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-tags text-amber-500 mr-2"></i>按同品牌型号批量调价</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">选择同一“品牌 + 型号”的未售出手机，一键批量调整零售价或采购成本，实时预览变更差额。</p>
+                        </div>
+                        <form id="batch-price-form" class="p-6 space-y-5">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">选择品牌与型号 <span class="text-rose-500">*</span></label>
+                                    <div class="relative">
+                                        <input type="hidden" id="bp-model-key" required>
+                                        <div class="relative">
+                                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                            <input type="text" id="bp-model-search" autocomplete="off"
+                                                placeholder="输入品牌或型号搜索，例如：苹果 / iPhone 16"
+                                                oninput="searchBatchModels()" onfocus="searchBatchModels(true)"
+                                                class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                            <button type="button" id="bp-model-clear" onclick="clearBatchModelSelection()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700" aria-label="清除选择"><i class="fa-solid fa-xmark"></i></button>
+                                        </div>
+                                        <div id="bp-model-results" class="hidden absolute z-30 mt-1 w-full max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl"></div>
+                                        <p class="text-[11px] text-slate-400 mt-1">可输入品牌名称或手机型号，点击搜索结果完成选择。</p>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">规格筛选</label>
+                                    <select id="bp-storage-filter" onchange="renderBatchPricePreview()"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                        <option value="">全部规格</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">调价目标</label>
+                                    <select id="bp-target" onchange="renderBatchPricePreview()"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                        <option value="price">建议零售价</option>
+                                        <option value="cost">采购成本价</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">调价方式</label>
+                                    <select id="bp-mode" onchange="renderBatchPricePreview()"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                        <option value="delta">固定加减 (¥)</option>
+                                        <option value="set">统一设为 (¥)</option>
+                                        <option value="percent">按百分比 (%)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label id="bp-value-label" class="block text-xs font-semibold text-slate-600 mb-1.5">调整数值（正数涨价，负数降价）</label>
+                                    <input type="number" step="0.01" id="bp-value" required oninput="renderBatchPricePreview()" placeholder="例如：-200 或 100"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">调价备注</label>
+                                    <input type="text" id="bp-note" placeholder="选填（如：年末促销调价）"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+                            </div>
+
+                            <!-- 预览表格 -->
+                            <div class="border border-slate-200/80 rounded-xl overflow-hidden">
+                                <div class="bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-600 flex items-center justify-between">
+                                    <span>影响设备实时预览</span>
+                                    <span id="bp-count-hint" class="text-amber-600">已匹配 0 台在库设备</span>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left border-collapse text-sm whitespace-nowrap">
+                                        <thead class="bg-slate-50/50 text-slate-500 text-xs">
+                                            <tr>
+                                                <th class="px-4 py-2">IMEI</th>
+                                                <th class="px-4 py-2">规格 / 颜色</th>
+                                                <th class="px-4 py-2">状态</th>
+                                                <th class="px-4 py-2">当前价格</th>
+                                                <th class="px-4 py-2">调整后价格</th>
+                                                <th class="px-4 py-2">差额</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="bp-preview-body" class="divide-y divide-slate-100">
+                                            <tr><td colspan="6" class="text-center py-6 text-slate-400 text-xs">请先选择品牌与型号</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="pt-3 flex justify-end gap-3 border-t border-slate-100">
+                                <button type="button" onclick="switchPage('inventory')" class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-medium">取消</button>
+                                <button type="submit" class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold shadow-sm transition">
+                                    <i class="fa-solid fa-check mr-1.5"></i>确认批量调价
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- 3. 采购入库 -->
+                <section id="page-purchase" class="page-section hidden max-w-3xl mx-auto fade-in">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+                            <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-truck-ramp-box text-emerald-600 mr-2"></i>新机采购入库登记</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">请仔细核对 15 位 IMEI 串号，系统将自动校验唯一性。</p>
+                        </div>
+                        <form id="purchase-form" class="p-6 space-y-5">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">品牌 <span class="text-rose-500">*</span></label>
+                                    <input type="text" id="pur-brand" list="brand-suggestions" required placeholder="如：Apple、华为、小米"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <datalist id="brand-suggestions">
+                                        <option value="Apple">
+                                        <option value="华为">
+                                        <option value="小米">
+                                        <option value="vivo">
+                                        <option value="OPPO">
+                                        <option value="荣耀">
+                                    </datalist>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">型号 <span class="text-rose-500">*</span></label>
+                                    <input type="text" id="pur-model" list="pur-model-suggestions" required placeholder="先选择品牌，再下拉选择或输入型号"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <datalist id="pur-model-suggestions"></datalist>
+                                    <p class="text-[11px] text-slate-400 mt-1">已入库过的型号会自动保存；选择品牌后，可下拉选择该品牌历史录入的型号，也可继续手动输入新型号。</p>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">存储规格 <span class="text-rose-500">*</span></label>
+                                    <input type="text" id="pur-storage" list="storage-suggestions" required placeholder="如：256GB / 16+512GB"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <datalist id="storage-suggestions">
+                                        <option value="256GB">
+                                        <option value="512GB">
+                                        <option value="1TB">
+                                        <option value="12GB+256GB">
+                                        <option value="16GB+512GB">
+                                        <option value="16GB+1TB">
+                                    </datalist>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">机身颜色 <span class="text-rose-500">*</span></label>
+                                    <input type="text" id="pur-color" required placeholder="如：沙漠色钛金属、雅川青"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label class="block text-xs font-semibold text-slate-600">IMEI / 串号（每行一个，15位数字）<span class="text-rose-500"> *</span></label>
+                                    <button type="button" onclick="generateRandomIMEI('pur-imei')" class="text-xs text-blue-600 hover:underline font-medium">生成演示串号</button>
+                                </div>
+                                <textarea id="pur-imei" rows="4" required placeholder="点击此框后连续扫描 IMEI；每识别到完整的15位串号将自动换行
+也支持手动输入或粘贴多个IMEI（每行一个）"
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono tracking-wider focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                                <p class="text-[11px] text-slate-400 mt-1"><i class="fa-solid fa-barcode mr-1"></i>连续扫码模式：USB/蓝牙 HID 扫码枪扫描完整15位 IMEI 后自动换行，无需每次手动按回车；扫描枪可设置为不发送后缀键。支持批量粘贴。</p>
+                                <p id="pur-imei-scan-status" class="text-[11px] text-emerald-700 mt-1">已识别 0 个串号 · 可连续扫码</p>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">进货价 (¥) <span class="text-rose-500">*</span></label>
+                                    <input type="number" id="pur-cost" step="0.01" min="0" required placeholder="0.00"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div class="flex items-end text-xs text-slate-500 pb-2">同一批次的品牌、型号、规格、颜色、进货价和供应商将应用于本次扫描的全部串号。</div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">供应商 <span class="text-rose-500">*</span></label>
+                                    <input type="text" id="pur-supplier" required placeholder="如：华强北总代、官方直供"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">备注</label>
+                                    <input type="text" id="pur-note" placeholder="选填（如：国行原封带票）"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                            </div>
+
+                            <div class="pt-3 flex justify-end gap-3 border-t border-slate-100">
+                                <button type="reset" class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-medium">重置表单</button>
+                                <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+                                    <i class="fa-solid fa-check mr-1.5"></i>确认入库
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- 4. 销售开单 -->
+                <section id="page-sale" class="page-section hidden max-w-3xl mx-auto fade-in">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+                            <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-cash-register text-blue-600 mr-2"></i>手机销售开单</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">从“在库”手机中选择机器，提交后自动计算本单毛利并扣减库存。</p>
+                        </div>
+                        <form id="sale-form" class="p-6 space-y-5">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">搜索在库手机（品牌、型号或 IMEI）</label>
+                                <p class="text-xs text-slate-500 mb-2">操作顺序：搜索机型后按回车添加 → 输入该台实收价格后按回车 → 自动返回搜索框继续添加下一台。</p>
+                                <input type="text" id="sale-phone-search" autocomplete="off" oninput="searchSalePhones()" placeholder="输入或扫码 IMEI / 品牌 / 型号，按回车确认添加"
+                                    class="w-full px-3.5 py-2.5 mb-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <div id="sale-search-results" class="hidden mb-3 max-h-52 overflow-y-auto rounded-xl border border-slate-200 bg-white"></div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">选择在库手机 (型号 / 规格 / IMEI) <span class="text-rose-500">*</span></label>
+                                <div class="flex gap-2">
+                                    <select id="sale-phone-id" onchange="onSalePhoneSelect()"
+                                        class="min-w-0 flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        <option value="">-- 请选择在库手机 --</option>
+                                    </select>
+                                    <button type="button" onclick="addSelectedSalePhone()" class="shrink-0 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">添加</button>
+                                </div>
+                            </div>
+
+                            <div class="rounded-xl border border-slate-200 overflow-hidden">
+                                <div class="flex items-center justify-between px-4 py-3 bg-slate-50 border-b border-slate-200">
+                                    <div class="font-semibold text-sm text-slate-700">本单销售手机</div>
+                                    <div class="text-xs text-slate-500">可添加多台，统一结算收款</div>
+                                </div>
+                                <div id="sale-cart-list" class="divide-y divide-slate-100">
+                                    <div class="px-4 py-6 text-center text-sm text-slate-400">请搜索或选择手机添加到本单</div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3 p-4 bg-blue-50/70 border-t border-blue-100 text-sm">
+                                    <div><span class="block text-xs text-slate-500">本单设备数量</span><strong id="sale-cart-count" class="text-slate-800">0 台</strong></div>
+                                    <div><span class="block text-xs text-slate-500">进货成本合计</span><strong id="sale-cart-cost" class="text-slate-800">¥0.00</strong></div>
+                                    <div><span class="block text-xs text-slate-500">本单实收合计</span><strong id="sale-cart-total" class="text-blue-700 text-lg">¥0.00</strong></div>
+                                    <div><span class="block text-xs text-slate-500">预计毛利合计</span><strong id="sale-cart-profit" class="text-emerald-700 text-lg">¥0.00</strong></div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">客户姓名（选填）</label>
+                                    <input type="text" id="sale-customer" placeholder="选填，如：张先生"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">联系电话（选填）</label>
+                                    <input type="tel" id="sale-phone-num" placeholder="选填，如：13800138000"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">实收金额 (¥) <span class="text-rose-500">*</span></label>
+                                    <input type="number" id="sale-amount" step="0.01" min="0" required readonly placeholder="添加手机后自动汇总"
+                                        class="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-bold text-blue-700">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">支付方式 <span class="text-rose-500">*</span></label>
+                                    <select id="sale-payment" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        <option value="微信支付">微信支付</option>
+                                        <option value="支付宝">支付宝</option>
+                                        <option value="现金">现金</option>
+                                        <option value="银行卡刷卡">银行卡刷卡</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">订单备注</label>
+                                <input type="text" id="sale-note" placeholder="选填（如：赠送钢化膜、透明保护壳）"
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+
+                            <div class="pt-3 flex justify-end gap-3 border-t border-slate-100">
+                                <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition">
+                                    <i class="fa-solid fa-check-double mr-1.5"></i>确认开单收款
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- 5. 销售退货 -->
+                <section id="page-return" class="page-section hidden max-w-3xl mx-auto fade-in">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+                            <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-rotate-left text-rose-600 mr-2"></i>销售退货处理</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">选择已售出订单，退货后自动扣减销售额/毛利并更新机器库存状态。</p>
+                        </div>
+                        <form id="return-form" class="p-6 space-y-5">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">搜索已售出手机</label>
+                                <input type="search" id="ret-order-search" autocomplete="off"
+                                    oninput="renderReturnFormOptions()" onkeydown="handleReturnSearchKeydown(event)"
+                                    placeholder="输入品牌、型号、IMEI 或销售单号搜索，按回车选择"
+                                    class="w-full px-3.5 py-2.5 mb-3 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">选择已售出订单 <span class="text-rose-500">*</span></label>
+                                <select id="ret-order-id" required onchange="onReturnOrderSelect()"
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+                                    <option value="">-- 请先搜索并选择需要退货的手机 --</option>
+                                </select>
+                                <div id="ret-search-results" class="hidden mt-2 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white divide-y divide-slate-100"></div>
+                                <p id="ret-search-hint" class="text-[11px] text-slate-400 mt-1.5">输入关键词后自动显示匹配机型；按回车选择第一条结果，再输入退款金额。仅显示尚未退货的销售记录。</p>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">退款金额 (¥) <span class="text-rose-500">*</span></label>
+                                    <input type="number" id="ret-amount" step="0.01" min="0" required onkeydown="handleReturnAmountKeydown(event)"
+                                        placeholder="输入实际退款金额"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">退货后机器状态 <span class="text-rose-500">*</span></label>
+                                    <select id="ret-phone-status" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+                                        <option value="在库">直接重新入库可售</option>
+                                        <option value="待检修">标记为待检修</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">退货原因 <span class="text-rose-500">*</span></label>
+                                <select id="ret-reason" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+                                    <option value="七天无理由退货">七天无理由退货</option>
+                                    <option value="质量问题">质量问题</option>
+                                    <option value="客户买错型号/颜色">客户买错型号/颜色</option>
+                                    <option value="其他原因">其他原因</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">备注说明</label>
+                                <input type="text" id="ret-note" placeholder="选填"
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+                            </div>
+
+                            <div class="pt-3 flex justify-end gap-3 border-t border-slate-100">
+                                <button id="ret-submit-btn" type="submit" class="px-6 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition">
+                                    <i class="fa-solid fa-rotate-left mr-1.5"></i>确认退货并退款
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- 6. 销售换货 -->
+                <section id="page-exchange" class="page-section hidden max-w-3xl mx-auto fade-in">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+                            <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-right-left text-purple-600 mr-2"></i>销售换货处理</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">选择原已售订单及新的在库替换机，系统自动计算多退少补差价。</p>
+                        </div>
+                        <form id="exchange-form" class="p-6 space-y-5">
+                            <!-- 原已售手机：搜索后回车选择，再次回车进入新机搜索 -->
+                            <div class="space-y-2">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">搜索原已售手机（IMEI / 品牌 / 型号 / 销售单号） <span class="text-rose-500">*</span></label>
+                                <input id="exc-old-search" type="text" autocomplete="off" placeholder="输入 IMEI、品牌、型号或销售单号，按回车选择"
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                                <div id="exc-old-results" class="hidden max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm"></div>
+                                <div id="exc-old-selected" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"></div>
+                                <select id="exc-old-order-id" required class="hidden"><option value="">-- 选择原订单 --</option></select>
+                            </div>
+
+                            <!-- 新在库替换机搜索 -->
+                            <div class="space-y-2">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">搜索新在库替换机（IMEI / 品牌 / 型号） <span class="text-rose-500">*</span></label>
+                                <input id="exc-new-search" type="text" autocomplete="off" placeholder="先选择原机，再输入新机 IMEI、品牌或型号，按回车选择"
+                                    disabled class="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-60">
+                                <div id="exc-new-results" class="hidden max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm"></div>
+                                <div id="exc-new-selected" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"></div>
+                                <select id="exc-new-phone-id" required class="hidden"><option value="">-- 选择新手机 --</option></select>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">新机成交售价 (¥) <span class="text-rose-500">*</span></label>
+                                    <input type="number" id="exc-new-sale-price" min="0" step="0.01" required disabled placeholder="选择新机后输入成交售价"
+                                        class="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-60">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">实补/实退差价 (¥)</label>
+                                    <input type="number" id="exc-diff-amount" step="0.01" readonly tabindex="-1"
+                                        class="w-full px-3.5 py-2.5 bg-purple-50 border border-purple-200 rounded-xl text-sm font-bold text-purple-700">
+                                </div>
+                            </div>
+                            <div class="p-4 rounded-xl bg-purple-50/70 border border-purple-100">
+                                <span class="text-xs text-purple-700 font-medium block">差价说明（正数为客户需补差价，负数为退给客户差价）</span>
+                                <span id="exc-diff-hint" class="text-sm font-bold text-purple-900">请先选择原订单和新机，并输入新机成交售价</span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">原机回收后状态</label>
+                                    <select id="exc-old-status" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                                        <option value="待检修">标记为待检修</option>
+                                        <option value="在库">直接重新入库可售</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">换货原因</label>
+                                    <input type="text" id="exc-reason" required value="客户更换其他型号/内存"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">备注</label>
+                                <input type="text" id="exc-note" placeholder="选填"
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                            </div>
+
+                            <div class="pt-3 flex justify-end gap-3 border-t border-slate-100">
+                                <button type="submit" class="px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold shadow-sm transition">
+                                    <i class="fa-solid fa-right-left mr-1.5"></i>确认完成换货
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- 7. 财务与流水报表 -->
+                <section id="page-finance" class="page-section hidden space-y-5 fade-in">
+                    <!-- 汇总卡片 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                            <p class="text-xs text-slate-500 font-medium">累计总销售额</p>
+                            <h4 id="fin-total-sales" class="text-xl font-bold text-slate-900 mt-1">¥0</h4>
+                        </div>
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                            <p class="text-xs text-slate-500 font-medium">累计总退款</p>
+                            <h4 id="fin-total-refund" class="text-xl font-bold text-rose-600 mt-1">¥0</h4>
+                        </div>
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                            <p class="text-xs text-slate-500 font-medium">累计售出成本</p>
+                            <h4 id="fin-total-cost" class="text-xl font-bold text-slate-700 mt-1">¥0</h4>
+                        </div>
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                            <p class="text-xs text-slate-500 font-medium">累计净利润</p>
+                            <h4 id="fin-net-profit" class="text-xl font-bold text-emerald-600 mt-1">¥0</h4>
+                        </div>
+                    </div>
+
+                    <!-- 销售记录与财务流水查询工具栏 -->
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+                        <div class="flex flex-wrap gap-3 items-center">
+                            <div class="relative flex-1 min-w-[220px]">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                <input type="text" id="fin-search" oninput="renderFinance()" placeholder="搜索销售单号、IMEI、品牌型号、客户、电话、支付方式..."
+                                    class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <select id="fin-type-filter" onchange="renderFinance()" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">所有流水类型</option>
+                                <option value="销售">销售记录</option>
+                                <option value="退货">销售退货</option>
+                                <option value="换货">销售换货</option>
+                                <option value="入库">采购入库</option>
+                            </select>
+                        </div>
+                        <div class="flex flex-wrap items-end gap-3">
+                            <div>
+                                <label for="fin-date-from" class="block text-xs font-semibold text-slate-500 mb-1.5">开始日期</label>
+                                <input type="date" id="fin-date-from" onchange="renderFinance()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label for="fin-date-to" class="block text-xs font-semibold text-slate-500 mb-1.5">结束日期</label>
+                                <input type="date" id="fin-date-to" onchange="renderFinance()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <button type="button" onclick="clearFinanceFilters()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium transition">
+                                <i class="fa-solid fa-rotate-left mr-1.5"></i>清除筛选
+                            </button>
+                            <span id="fin-result-count" class="text-xs text-slate-400 sm:ml-auto pb-2">共 0 条记录</span>
+                            <button type="button" onclick="toggleSalesPrintEditor()" class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-medium"><i class="fa-solid fa-sliders mr-1"></i>打印报表设置</button>
+                            <button type="button" onclick="printSalesReport()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium"><i class="fa-solid fa-print mr-1"></i>打印销售报表</button>
+                        </div>
+                        <p class="text-[11px] text-slate-400">日期支持按年、月、日筛选；可只选开始日期或结束日期，也可同时选择日期范围。搜索支持订单号、IMEI、机型、客户姓名、联系电话及备注。</p>
+                        <div id="sales-print-editor" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2"><div><h4 class="font-semibold text-slate-800 text-sm">销售报表打印排版</h4><p class="text-xs text-slate-500 mt-1">勾选需要打印的列，使用上下按钮调整列顺序；可直接修改列标题。</p></div><button type="button" onclick="resetSalesPrintLayout()" class="text-xs text-indigo-700 hover:underline">恢复默认排列</button></div>
+                            <div id="sales-print-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                            <p class="text-xs text-slate-500">纸张固定为 A4 竖版；列宽将按可用页面宽度自动分配，过长内容自动换行。</p>
+                        </div>
+                    </div>
+
+                    <!-- 流水明细表 -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse whitespace-nowrap">
+                                <thead class="bg-slate-50 text-slate-500 text-xs font-semibold">
+                                    <tr>
+                                        <th class="px-5 py-3.5">时间</th>
+                                        <th class="px-5 py-3.5">类型</th>
+                                        <th class="px-5 py-3.5">单号</th>
+                                        <th class="px-5 py-3.5">机型 / IMEI</th>
+                                        <th class="px-5 py-3.5">金额变动</th>
+                                        <th class="px-5 py-3.5">毛利变动</th>
+                                        <th class="px-5 py-3.5">客户 / 备注</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="finance-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+                        <div class="bg-blue-50 border border-blue-100 rounded-xl px-5 py-4">
+                            <p class="text-xs font-medium text-blue-700">当前筛选销售总金额</p>
+                            <p id="fin-filtered-sales-total" class="text-xl font-bold text-blue-800 mt-1">¥0.00</p>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-100 rounded-xl px-5 py-4">
+                            <p class="text-xs font-medium text-emerald-700">当前筛选利润总金额</p>
+                            <p id="fin-filtered-profit-total" class="text-xl font-bold text-emerald-800 mt-1">¥0.00</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 8. 系统设置与数据备份 -->
+                <section id="page-settings" class="page-section hidden max-w-3xl mx-auto space-y-6 fade-in">
+                    <!-- 用户管理：仅管理员可见 -->
+                    <div id="user-management-card" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+                            <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-users-gear text-indigo-600 mr-2"></i>用户管理与权限分配</h3>
+                            <p class="text-xs text-slate-500 mt-1">创建店员子账号，并按业务模块分配访问权限。</p>
+                        </div>
+                        <div class="p-6 space-y-5">
+                            <form id="create-user-form" class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-4">
+                                <h4 class="text-sm font-bold text-slate-800">创建子账号</h4>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">登录账号</label>
+                                        <input id="new-user-name" required minlength="3" maxlength="24" autocomplete="off" placeholder="请输入子账号名称" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">初始密码（至少6位）</label>
+                                        <input id="new-user-password" type="password" required minlength="6" autocomplete="new-password" placeholder="设置登录密码" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="text-xs font-semibold text-slate-600 mb-2">分配功能权限</div>
+                                    <div id="new-user-permissions" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm">
+                                        <label class="flex items-center gap-2"><input type="checkbox" value="dashboard" class="rounded" checked>经营概览</label>
+                                        <label class="flex items-center gap-2"><input type="checkbox" value="inventory" class="rounded" checked>库存管理（查看）</label>
+                                        <label class="flex items-center gap-2"><input type="checkbox" value="inventory_edit" class="rounded">库存编辑</label>
+                                        <label class="flex items-center gap-2"><input type="checkbox" value="inventory_delete" class="rounded">库存删除</label>
+                                        <label class="flex items-center gap-2"><input type="checkbox" value="purchase" class="rounded">采购入库</label>
+                                        <label class="flex items-center gap-2"><input type="checkbox" value="sale" class="rounded" checked>销售开单</label>
+                                        <label class="flex items-center gap-2"><input type="checkbox" value="return" class="rounded">销售退货</label>
+                                        <label class="flex items-center gap-2"><input type="checkbox" value="exchange" class="rounded">销售换货</label>
+                                        <label class="flex items-center gap-2"><input type="checkbox" value="finance" class="rounded">财务流水报表</label>
+                                    </div>
+                                </div>
+                                <div class="flex justify-end">
+                                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm"><i class="fa-solid fa-user-plus mr-1.5"></i>创建子账号</button>
+                                </div>
+                            </form>
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <h4 class="text-sm font-bold text-slate-800">现有账号与权限</h4>
+                                    <span id="user-count" class="text-xs text-slate-500"></span>
+                                </div>
+                                <div id="user-management-list" class="space-y-3"></div>
+                            </div>
+                            <p class="text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg p-3"><i class="fa-solid fa-circle-info mr-1"></i>权限按页面模块控制。当前版本使用本浏览器本地存储，账号仅在此浏览器数据中生效，不具备跨设备同步或服务器级安全隔离。</p>
+                        </div>
+                    </div>
+
+                    <!-- 修改管理员密码 -->
+                    <div id="admin-password-card" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+                            <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-key text-blue-600 mr-2"></i>修改管理员登录密码</h3>
+                        </div>
+                        <form id="password-form" class="p-6 space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">原密码</label>
+                                <input type="password" id="pwd-old" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">新密码</label>
+                                    <input type="password" id="pwd-new" required minlength="4" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">确认新密码</label>
+                                    <input type="password" id="pwd-confirm" required minlength="4" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                            </div>
+                            <div class="pt-2 flex justify-end">
+                                <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium shadow-sm">更新密码</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- 数据备份与维护 -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+                            <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-database text-emerald-600 mr-2"></i>数据备份与维护</h3>
+                        </div>
+                        <div class="p-6 space-y-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                                <div>
+                                    <h4 class="text-sm font-semibold text-slate-900">导出 JSON 数据备份</h4>
+                                    <p class="text-xs text-slate-500 mt-0.5">将当前所有库存、订单与流水记录导出为本地 JSON 文件。</p>
+                                </div>
+                                <button onclick="exportDataJSON()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium shadow-sm whitespace-nowrap">
+                                    <i class="fa-solid fa-download mr-1.5"></i>一键导出备份
+                                </button>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-rose-50/60 border border-rose-100">
+                                <div>
+                                    <h4 class="text-sm font-semibold text-rose-900">重置演示数据</h4>
+                                    <p class="text-xs text-rose-600/80 mt-0.5">清空本地修改并恢复系统初始内置的热门机型与业务流水演示数据。</p>
+                                </div>
+                                <button onclick="confirmResetData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium shadow-sm whitespace-nowrap">
+                                    <i class="fa-solid fa-arrows-rotate mr-1.5"></i>重置演示数据
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+        /* ==================== 全局常量与状态 ==================== */
+        const STORAGE_KEYS = {
+            AUTH: 'ps_erp_auth_v1',
+            USERS: 'ps_erp_users_v1',
+            SESSION: 'ps_erp_session_v1',
+            PHONES: 'ps_erp_phones_v1',
+            ORDERS: 'ps_erp_orders_v1',
+            LOGS: 'ps_erp_logs_v1',
+            PRODUCT_CATALOG: 'ps_erp_product_catalog_v1'
+        };
+
+        let confirmCallback = null;
+
+        /* ==================== 默认演示数据生成 ==================== */
+        function getTodayStr(offsetDays = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d.toISOString().split('T')[0];
+        }
+
+        function getNowTimeStr() {
+            const d = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        function getDefaultData() {
+            const today = getTodayStr(0);
+            const yesterday = getTodayStr(-1);
+            const phones = [
+                { id: 'P1001', imei: '356789123456001', brand: 'Apple', model: 'iPhone 16 Pro Max', storage: '256GB', color: '沙漠色钛金属', cost: 9150, price: 9999, supplier: '苹果官方直供', inTime: `${yesterday} 10:15`, status: '在库', note: '国行原封' },
+                { id: 'P1002', imei: '356789123456002', brand: 'Apple', model: 'iPhone 16 Pro Max', storage: '512GB', color: '原色钛金属', cost: 10850, price: 11999, supplier: '苹果官方直供', inTime: `${yesterday} 10:20`, status: '已售', note: '国行原封' },
+                { id: 'P1011', imei: '356789123456011', brand: 'Apple', model: 'iPhone 16 Pro Max', storage: '256GB', color: '原色钛金属', cost: 9150, price: 9999, supplier: '苹果官方直供', inTime: `${today} 09:00`, status: '在库', note: '批量调价测试机' },
+                { id: 'P1012', imei: '356789123456012', brand: 'Apple', model: 'iPhone 16 Pro Max', storage: '512GB', color: '黑色钛金属', cost: 10850, price: 11899, supplier: '苹果官方直供', inTime: `${today} 09:05`, status: '在库', note: '批量调价测试机' },
+                { id: 'P1003', imei: '861234567890003', brand: '华为', model: 'Mate 70 Pro', storage: '12GB+512GB', color: '云杉绿', cost: 6250, price: 6999, supplier: '华为省级总代', inTime: `${yesterday} 11:00`, status: '在库', note: '带官方碎屏险' },
+                { id: 'P1013', imei: '861234567890013', brand: '华为', model: 'Mate 70 Pro', storage: '12GB+512GB', color: '雪域白', cost: 6250, price: 6999, supplier: '华为省级总代', inTime: `${today} 09:10`, status: '在库', note: '批量调价测试机' },
+                { id: 'P1014', imei: '861234567890014', brand: '华为', model: 'Mate 70 Pro', storage: '12GB+256GB', color: '曜石黑', cost: 5800, price: 6499, supplier: '华为省级总代', inTime: `${today} 09:15`, status: '在库', note: '批量调价测试机' },
+                { id: 'P1004', imei: '861234567890004', brand: '华为', model: 'Mate 70 Pro+', storage: '16GB+512GB', color: '墨韵黑', cost: 7850, price: 8499, supplier: '华为省级总代', inTime: `${yesterday} 11:30`, status: '已售', note: '' },
+                { id: 'P1005', imei: '869876543210005', brand: '小米', model: 'Xiaomi 15 Ultra', storage: '16GB+512GB', color: '经典黑银', cost: 6100, price: 6999, supplier: '小米授权分销', inTime: `${today} 09:20`, status: '在库', note: '含摄影套装' },
+                { id: 'P1015', imei: '869876543210015', brand: '小米', model: 'Xiaomi 15 Ultra', storage: '16GB+1TB', color: '松柏绿', cost: 6800, price: 7799, supplier: '小米授权分销', inTime: `${today} 09:25`, status: '在库', note: '批量调价测试机' },
+                { id: 'P1006', imei: '869876543210006', brand: '小米', model: 'Xiaomi 15 Pro', storage: '12GB+256GB', color: '岩石灰', cost: 4750, price: 5299, supplier: '小米授权分销', inTime: `${yesterday} 14:10`, status: '在库', note: '' },
+                { id: 'P1007', imei: '865544332211007', brand: 'vivo', model: 'X200 Pro', storage: '16GB+512GB', color: '宝石蓝', cost: 5100, price: 5799, supplier: 'vivo核心渠道', inTime: `${today} 09:40`, status: '在库', note: '' },
+                { id: 'P1008', imei: '865544332211008', brand: 'OPPO', model: 'Find X8 Pro', storage: '16GB+512GB', color: '漫步云端', cost: 5050, price: 5699, supplier: 'OPPO区域总代', inTime: `${yesterday} 16:00`, status: '待检修', note: '退货检测外屏' },
+                { id: 'P1009', imei: '863322114455009', brand: '荣耀', model: 'Magic7 Pro', storage: '16GB+512GB', color: '月影灰', cost: 5300, price: 5999, supplier: '荣耀渠道商', inTime: `${today} 10:05`, status: '在库', note: '' },
+                { id: 'P1010', imei: '356789123456010', brand: 'Apple', model: 'iPhone 16', storage: '256GB', color: '群青色', cost: 6150, price: 6999, supplier: '苹果官方直供', inTime: `${yesterday} 15:20`, status: '在库', note: '' }
+            ];
+
+            const orders = [
+                {
+                    id: 'SO' + Date.now().toString().slice(-6) + '1',
+                    phoneId: 'P1002',
+                    imei: '356789123456002',
+                    model: 'Apple iPhone 16 Pro Max (512GB 原色钛金属)',
+                    customer: '陈先生',
+                    phone: '13812345678',
+                    cost: 10850,
+                    amount: 11800,
+                    profit: 950,
+                    payment: '微信支付',
+                    status: '已完成',
+                    date: today,
+                    time: `${today} 10:45`,
+                    note: '老客户优惠199元'
+                },
+                {
+                    id: 'SO' + Date.now().toString().slice(-6) + '2',
+                    phoneId: 'P1004',
+                    imei: '861234567890004',
+                    model: '华为 Mate 70 Pro+ (16GB+512GB 墨韵黑)',
+                    customer: '林女士',
+                    phone: '13987654321',
+                    cost: 7850,
+                    amount: 8499,
+                    profit: 649,
+                    payment: '支付宝',
+                    status: '已完成',
+                    date: today,
+                    time: `${today} 11:30`,
+                    note: '送原装保护壳'
+                }
+            ];
+
+            const logs = [
+                { id: 'L101', type: '入库', refId: 'P1009', desc: '荣耀 Magic7 Pro (863322114455009)', amount: -5300, profit: 0, target: '荣耀渠道商', date: today, time: `${today} 10:05`, note: '新机入库' },
+                { id: 'L102', type: '销售', refId: orders[0].id, desc: orders[0].model, amount: 11800, profit: 950, target: '陈先生', date: today, time: `${today} 10:45`, note: '微信支付' },
+                { id: 'L103', type: '销售', refId: orders[1].id, desc: orders[1].model, amount: 8499, profit: 649, target: '林女士', date: today, time: `${today} 11:30`, note: '支付宝' },
+                { id: 'L104', type: '退货', refId: 'SO998012', desc: 'OPPO Find X8 Pro (865544332211008)', amount: -5699, profit: -649, target: '王先生', date: yesterday, time: `${yesterday} 16:00`, note: '七天无理由，转待检修' }
+            ];
+
+            return { phones, orders, logs };
+        }
+
+        /* ==================== LocalStorage 数据读写 ==================== */
+        function initStorage() {
+            if (!localStorage.getItem(STORAGE_KEYS.AUTH)) {
+                localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify({ username: 'admin', password: '123456' }));
+            }
+            if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
+                const legacyAuth = JSON.parse(localStorage.getItem(STORAGE_KEYS.AUTH) || '{\"username\":\"admin\",\"password\":\"123456\"}');
+                const allPermissions = ['dashboard', 'inventory', 'purchase', 'sale', 'return', 'exchange', 'finance'];
+                localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify([{
+                    username: legacyAuth.username || 'admin', password: legacyAuth.password || '123456',
+                    role: 'admin', active: true, permissions: allPermissions
+                }]));
+            }
+            if (!localStorage.getItem(STORAGE_KEYS.PHONES)) {
+                const def = getDefaultData();
+                localStorage.setItem(STORAGE_KEYS.PHONES, JSON.stringify(def.phones));
+                localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(def.orders));
+                localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(def.logs));
+            }
+        }
+
+        const db = {
+            getPhones: () => JSON.parse(localStorage.getItem(STORAGE_KEYS.PHONES) || '[]'),
+            savePhones: (data) => localStorage.setItem(STORAGE_KEYS.PHONES, JSON.stringify(data)),
+            getOrders: () => JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS) || '[]'),
+            saveOrders: (data) => localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(data)),
+            getLogs: () => JSON.parse(localStorage.getItem(STORAGE_KEYS.LOGS) || '[]'),
+            saveLogs: (data) => localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(data)),
+            getAuth: () => JSON.parse(localStorage.getItem(STORAGE_KEYS.AUTH) || '{"username":"admin","password":"123456"}'),
+            saveAuth: (data) => localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(data)),
+            getUsers: () => JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]'),
+            saveUsers: (data) => localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(data))
+        };
+
+        /* ==================== 通用 UI 工具 ==================== */
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-blue-600 text-white',
+                warning: 'bg-amber-500 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-xmark',
+                info: 'fa-circle-info',
+                warning: 'fa-triangle-exclamation'
+            };
+            const el = document.createElement('div');
+            el.className = `${colors[type]} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 fade-in pointer-events-auto`;
+            el.innerHTML = `<i class="fa-solid ${icons[type]}"></i><span>${message}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => el.remove(), 300);
+            }, 2800);
+        }
+
+        function openConfirm(title, message, onOk) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onOk;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        });
+
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            if (typeof confirmCallback === 'function') confirmCallback();
+            confirmCallback = null;
+        });
+
+        function formatMoney(num) {
+            return '¥' + Number(num || 0).toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        }
+
+        function generateRandomIMEI(inputId) {
+            let imei = '86';
+            for (let i = 0; i < 13; i++) imei += Math.floor(Math.random() * 10);
+            document.getElementById(inputId).value = imei;
+            showToast('已生成 15 位演示 IMEI 串号', 'info');
+        }
+
+        /* ==================== 登录与退出逻辑 ==================== */
+        const MODULE_PERMISSIONS = [
+            { id: 'dashboard', label: '经营概览' }, { id: 'inventory', label: '库存管理（查看）' },
+            { id: 'inventory_edit', label: '库存编辑' }, { id: 'inventory_delete', label: '库存删除' },
+            { id: 'purchase', label: '采购入库' }, { id: 'sale', label: '销售开单' },
+            { id: 'return', label: '销售退货' }, { id: 'exchange', label: '销售换货' },
+            { id: 'finance', label: '财务流水报表' }
+        ];
+        const ALL_MODULES = MODULE_PERMISSIONS.map(item => item.id);
+
+        function getCurrentUser() {
+            const username = sessionStorage.getItem(STORAGE_KEYS.SESSION);
+            return db.getUsers().find(user => user.username === username && user.active !== false) || null;
+        }
+
+        function isAdmin() {
+            const user = getCurrentUser();
+            return !!user && user.role === 'admin';
+        }
+
+        function hasPagePermission(pageId) {
+            const user = getCurrentUser();
+            if (!user) return false;
+            if (user.role === 'admin') return true;
+            const permissionId = pageId === 'batch-price' ? 'inventory' : pageId;
+            return (user.permissions || []).includes(permissionId);
+        }
+
+        function hasInventoryActionPermission(action) {
+            const user = getCurrentUser();
+            if (!user) return false;
+            if (user.role === 'admin') return true;
+            return (user.permissions || []).includes(`inventory_${action}`);
+        }
+
+        function applyUserAccess() {
+            const user = getCurrentUser();
+            if (!user) return;
+            document.getElementById('sidebar-username').textContent = user.username;
+            document.querySelectorAll('.sidebar-link').forEach(button => {
+                const page = button.dataset.page;
+                button.classList.toggle('hidden', page === 'settings' ? user.role !== 'admin' : !hasPagePermission(page));
+            });
+            const userManagementCard = document.getElementById('user-management-card');
+            const passwordCard = document.getElementById('admin-password-card');
+            if (userManagementCard) userManagementCard.classList.toggle('hidden', user.role !== 'admin');
+            if (passwordCard) passwordCard.classList.toggle('hidden', user.role !== 'admin');
+        }
+
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const userName = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            const user = db.getUsers().find(item => item.username === userName && item.password === password && item.active !== false);
+            if (user) {
+                sessionStorage.setItem(STORAGE_KEYS.SESSION, user.username);
+                showApp();
+                showToast(`欢迎回来，${user.username}！`, 'success');
+            } else {
+                showToast('账号或密码错误，或该账号已停用', 'error');
+            }
+        });
+
+        function logout() {
+            openConfirm('退出登录', '确定要退出当前账号吗？', () => {
+                sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+                document.getElementById('app-view').classList.add('hidden');
+                document.getElementById('login-view').classList.remove('hidden');
+                showToast('已安全退出登录', 'info');
+            });
+        }
+
+        function showApp() {
+            if (!getCurrentUser()) {
+                sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+                document.getElementById('app-view').classList.add('hidden');
+                document.getElementById('login-view').classList.remove('hidden');
+                showToast('当前账号不存在或已停用，请联系管理员', 'error');
+                return;
+            }
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('app-view').classList.remove('hidden');
+            applyUserAccess();
+            const d = new Date();
+            document.getElementById('current-date').textContent = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+            const firstAllowed = ['dashboard', 'inventory', 'purchase', 'sale', 'return', 'exchange', 'finance'].find(hasPagePermission) || (isAdmin() ? 'settings' : null);
+            if (firstAllowed) switchPage(firstAllowed);
+            else showToast('当前账号尚未分配任何功能权限，请联系管理员', 'warning');
+        }
+
+        /* ==================== 路由与导航切换 ==================== */
+        const PAGE_TITLES = {
+            dashboard: '经营概览',
+            inventory: '库存管理（手机台账）',
+            'batch-price': '库存批量调价',
+            purchase: '采购入库',
+            sale: '销售开单',
+            return: '销售退货',
+            exchange: '销售换货',
+            finance: '财务流水报表',
+            settings: '系统设置与备份'
+        };
+
+        function switchPage(pageId) {
+            if (!hasPagePermission(pageId) && !(pageId === 'settings' && isAdmin())) {
+                showToast('当前账号没有访问该模块的权限，请联系管理员', 'error');
+                return;
+            }
+            document.querySelectorAll('.page-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`page-${pageId}`).classList.remove('hidden');
+
+            const navPage = pageId === 'batch-price' ? 'inventory' : pageId;
+            document.querySelectorAll('.sidebar-link').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.page === navPage);
+            });
+
+            document.getElementById('page-title').textContent = PAGE_TITLES[pageId] || '管理系统';
+
+            // 移动端自动收起侧边栏
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+                document.getElementById('sidebar-overlay').classList.add('hidden');
+            }
+
+            // 刷新对应页面数据
+            if (pageId === 'dashboard') renderDashboard();
+            if (pageId === 'inventory') { updateBrandFilterOptions(); renderInventory(); }
+            if (pageId === 'batch-price') renderBatchPriceOptions();
+            if (pageId === 'sale') renderSaleFormOptions();
+            if (pageId === 'return') renderReturnFormOptions();
+            if (pageId === 'exchange') renderExchangeFormOptions();
+            if (pageId === 'finance') renderFinance();
+            if (pageId === 'settings' && isAdmin()) renderUserManagement();
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.toggle('hidden');
+        }
+
+        /* ==================== 1. 渲染仪表盘 ==================== */
+        function renderDashboard() {
+            const phones = db.getPhones();
+            const logs = db.getLogs();
+            const today = getTodayStr(0);
+
+            const todaySales = logs
+                .filter(l => l.date === today && (l.type === '销售' || l.type === '退货' || l.type === '换货'))
+                .reduce((sum, l) => sum + Number(l.amount || 0), 0);
+
+            const todayProfit = logs
+                .filter(l => l.date === today && (l.type === '销售' || l.type === '退货' || l.type === '换货'))
+                .reduce((sum, l) => sum + Number(l.profit || 0), 0);
+
+            const inStockPhones = phones.filter(p => p.status === '在库');
+            const repairCount = phones.filter(p => p.status === '待检修').length;
+            const stockValue = inStockPhones.reduce((sum, p) => sum + Number(p.cost || 0), 0);
+
+            document.getElementById('stat-today-sales').textContent = formatMoney(todaySales);
+            document.getElementById('stat-today-profit').textContent = formatMoney(todayProfit);
+            document.getElementById('stat-stock-count').innerHTML = `${inStockPhones.length} <span class="text-sm font-normal text-slate-500">台</span>`;
+            document.getElementById('stat-repair-count').textContent = `含待检修 ${repairCount} 台`;
+            document.getElementById('stat-stock-value').textContent = formatMoney(stockValue);
+
+            const recentList = document.getElementById('dashboard-recent-list');
+            const badgeMap = {
+                '销售': 'bg-blue-50 text-blue-700 border-blue-100',
+                '入库': 'bg-emerald-50 text-emerald-700 border-emerald-100',
+                '退货': 'bg-rose-50 text-rose-700 border-rose-100',
+                '换货': 'bg-purple-50 text-purple-700 border-purple-100',
+                '调价': 'bg-amber-50 text-amber-700 border-amber-100'
+            };
+
+            const sortedLogs = [...logs].reverse().slice(0, 6);
+            recentList.innerHTML = sortedLogs.map(l => `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="px-5 py-3.5">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold border ${badgeMap[l.type] || 'bg-slate-100 text-slate-700'}">${l.type}</span>
+                    </td>
+                    <td class="px-5 py-3.5 font-medium text-slate-800">${l.desc}</td>
+                    <td class="px-5 py-3.5 font-bold ${l.amount >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
+                        ${l.amount >= 0 ? '+' : ''}${formatMoney(l.amount)}
+                    </td>
+                    <td class="px-5 py-3.5 text-slate-600">${l.target}</td>
+                    <td class="px-5 py-3.5 text-xs text-slate-400">${l.time}</td>
+                </tr>
+            `).join('') || `<tr><td colspan="5" class="text-center py-8 text-slate-400 text-sm">暂无业务动态</td></tr>`;
+        }
+
+        /* ==================== 2. 库存管理 ==================== */
+        function updateBrandFilterOptions() {
+            const phones = db.getPhones();
+            const brands = [...new Set(phones.filter(p => p.status === '在库').map(p => p.brand))];
+            const sel = document.getElementById('inv-brand-filter');
+            const cur = sel.value;
+            sel.innerHTML = '<option value="">所有品牌</option>' + brands.map(b => `<option value="${b}">${b}</option>`).join('');
+            sel.value = cur;
+        }
+
+        function getInventoryReportRows() {
+            const phones = db.getPhones();
+            const q = document.getElementById('inv-search').value.trim().toLowerCase();
+            const brand = document.getElementById('inv-brand-filter').value;
+            const sort = document.getElementById('inv-sort')?.value || 'brand';
+
+            // 库存台账仅展示当前可售在库设备；已售、待检修、已退货仍保留在业务数据中供订单追溯。
+            const filtered = phones.filter(p => {
+                const matchQ = !q || `${p.brand} ${p.model} ${p.storage} ${p.color} ${p.imei} ${p.supplier}`.toLowerCase().includes(q);
+                const matchB = !brand || p.brand === brand;
+                return p.status === '在库' && matchQ && matchB;
+            });
+
+            const dateValue = value => {
+                const t = Date.parse(String(value || '').replace(/-/g, '/'));
+                return Number.isFinite(t) ? t : 0;
+            };
+            filtered.sort((a, b) => {
+                if (sort === 'inTime') {
+                    return dateValue(b.inTime) - dateValue(a.inTime) || String(a.imei).localeCompare(String(b.imei));
+                }
+                return String(a.brand || '').localeCompare(String(b.brand || ''), 'zh-CN')
+                    || String(a.model || '').localeCompare(String(b.model || ''), 'zh-CN')
+                    || dateValue(b.inTime) - dateValue(a.inTime);
+            });
+            return filtered;
+        }
+
+        function renderInventory() {
+            const filtered = getInventoryReportRows();
+            const tbody = document.getElementById('inventory-table-body');
+            const empty = document.getElementById('inventory-empty');
+
+            const totalCost = filtered.reduce((sum, p) => sum + Number(p.cost || 0), 0);
+            document.getElementById('inventory-total-count').textContent = filtered.length;
+            document.getElementById('inventory-total-cost').textContent = formatMoney(totalCost);
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            const statusBadge = {
+                '在库': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                '已售': 'bg-slate-100 text-slate-500 border-slate-200',
+                '待检修': 'bg-amber-50 text-amber-700 border-amber-200',
+                '已退货': 'bg-rose-50 text-rose-700 border-rose-200'
+            };
+
+            tbody.innerHTML = filtered.map(p => `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="px-5 py-3.5 font-mono text-xs text-slate-600">${p.imei}</td>
+                    <td class="px-5 py-3.5">
+                        <div class="font-semibold text-slate-900">${p.brand} ${p.model}</div>
+                    </td>
+                    <td class="px-5 py-3.5 text-slate-600 text-xs">${p.storage} · ${p.color}</td>
+                    <td class="px-5 py-3.5 font-medium text-slate-700">${formatMoney(p.cost)}</td>
+                    <td class="px-5 py-3.5 text-slate-600 text-xs">${p.supplier}</td>
+                    <td class="px-5 py-3.5 text-slate-400 text-xs">${p.inTime}</td>
+                    <td class="px-5 py-3.5">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-medium border ${statusBadge[p.status] || 'bg-slate-100'}">${p.status}</span>
+                    </td>
+                    <td class="px-5 py-3.5 text-right space-x-1">
+                        ${p.status !== '已售' ? `
+                            ${hasInventoryActionPermission('edit') ? `<button onclick="openEditModal('${p.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-blue-600 hover:bg-blue-50 transition">编辑</button>` : ''}
+                            ${hasInventoryActionPermission('delete') ? `<button onclick="deletePhone('${p.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 transition">删除</button>` : ''}
+                            ${!hasInventoryActionPermission('edit') && !hasInventoryActionPermission('delete') ? `<span class="text-xs text-slate-400">无操作权限</span>` : ''}
+                        ` : `<span class="text-xs text-slate-400">已售锁定</span>`}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        /* ==================== 库存批量导入（CSV） ==================== */
+        function downloadInventoryImportTemplate() {
+            const headers = ['IMEI串号','品牌','型号','规格','颜色','进货价','供应商','备注'];
+            const example = ['356789123456789','Apple','iPhone 16 Pro','256GB','黑色','6500','示例供应商','全新未拆封'];
+            const csv = '\ufeff' + [headers, example].map(row => row.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+            const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+            const url = URL.createObjectURL(blob); const a = document.createElement('a');
+            a.href=url; a.download=`库存批量导入模板_${getTodayStr()}.csv`; a.click(); URL.revokeObjectURL(url);
+        }
+
+        function parseInventoryCsv(text) {
+            const rows=[]; let row=[], cell='', quoted=false;
+            text = String(text || '').replace(/^\uFEFF/, '');
+            for(let i=0;i<text.length;i++){
+                const ch=text[i], next=text[i+1];
+                if(ch==='"' && quoted && next==='"'){cell+='"';i++;}
+                else if(ch==='"'){quoted=!quoted;}
+                else if(ch===',' && !quoted){row.push(cell);cell='';}
+                else if((ch==='\n'||ch==='\r') && !quoted){if(ch==='\r'&&next==='\n')i++;row.push(cell);if(row.some(v=>String(v).trim()))rows.push(row);row=[];cell='';}
+                else cell+=ch;
+            }
+            row.push(cell); if(row.some(v=>String(v).trim())) rows.push(row);
+            return rows;
+        }
+
+        async function handleInventoryImportFile(event) {
+            const file=event.target.files && event.target.files[0];
+            if(!file) return;
+            if(!isAdmin() && !hasInventoryActionPermission('edit')){showToast('没有库存编辑权限，无法批量导入','error');event.target.value='';return;}
+            try {
+                const buffer=await file.arrayBuffer();
+                let text;
+                try { text=new TextDecoder('utf-8',{fatal:true}).decode(buffer); }
+                catch(_) { text=new TextDecoder('gb18030').decode(buffer); }
+                const rows=parseInventoryCsv(text);
+                if(rows.length<2) throw new Error('文件没有可导入的数据行');
+                const headers=rows[0].map(v=>String(v).trim());
+                const aliases={imei:['IMEI串号','IMEI','串号'],brand:['品牌'],model:['型号'],storage:['规格','内存'],color:['颜色'],cost:['进货价','成本'],supplier:['供应商'],note:['备注']};
+                const idx={}; Object.entries(aliases).forEach(([k,names])=>idx[k]=headers.findIndex(h=>names.includes(h)));
+                const required=['imei','brand','model','storage','color','cost'];
+                const missing=required.filter(k=>idx[k]<0);
+                if(missing.length) throw new Error('缺少必需列：'+missing.map(k=>aliases[k][0]).join('、'));
+                const phones=db.getPhones(), existing=new Set(phones.map(p=>String(p.imei)));
+                const seen=new Set(), accepted=[], errors=[];
+                rows.slice(1).forEach((r,i)=>{
+                    const get=k=>idx[k]>=0?String(r[idx[k]]??'').trim():'';
+                    const item={imei:get('imei'),brand:get('brand'),model:get('model'),storage:get('storage'),color:get('color'),cost:get('cost'),supplier:get('supplier'),note:get('note')};
+                    const line=i+2;
+                    if(!/^\d{15}$/.test(item.imei)){errors.push(`第${line}行：IMEI必须为15位数字`);return;}
+                    if(!item.brand||!item.model||!item.storage||!item.color||item.cost===''||!Number.isFinite(Number(item.cost))||Number(item.cost)<0){errors.push(`第${line}行：品牌、型号、规格、颜色或进货价无效`);return;}
+                    if(existing.has(item.imei)||seen.has(item.imei)){errors.push(`第${line}行：IMEI重复，已跳过 (${item.imei})`);return;}
+                    seen.add(item.imei); accepted.push(item);
+                });
+                if(!accepted.length) throw new Error('没有可导入的有效记录。'+errors.slice(0,5).join('；'));
+                const detail=`文件：${file.name}\n有效待导入：${accepted.length} 台\n跳过/错误：${errors.length} 行\n\n是否确认导入？`;
+                if(!confirm(detail)) return;
+                const now=getNowTimeStr();
+                const newPhones=accepted.map((x,i)=>({id:'P'+(Date.now()+i).toString().slice(-10),imei:x.imei,brand:x.brand,model:x.model,storage:x.storage,color:x.color,cost:Number(x.cost),price:0,supplier:x.supplier||'批量导入',inTime:now,status:'在库',note:x.note||'库存批量导入'}));
+                db.savePhones([...newPhones,...phones]);
+                accepted.forEach(x=>rememberPurchaseProduct(x.brand,x.model));
+                const logs=db.getLogs();
+                newPhones.forEach(phone=>logs.push({id:'L'+(Date.now()+logs.length).toString().slice(-8),type:'入库',refId:phone.id,desc:`${phone.brand} ${phone.model} (${phone.imei})`,amount:-phone.cost,profit:0,target:phone.supplier,date:getTodayStr(),time:now,note:'库存批量导入'}));
+                db.saveLogs(logs); updateBrandFilterOptions(); renderInventory();
+                showToast(`批量导入完成：成功 ${newPhones.length} 台，跳过/错误 ${errors.length} 行。新机零售价默认为¥0。`,'success');
+                if(errors.length) alert('以下记录未导入（最多显示前30条）：\n'+errors.slice(0,30).join('\n'));
+            } catch(err) { showToast(err.message||'导入失败，请检查CSV文件','error'); }
+            finally { event.target.value=''; }
+        }
+
+        function inventoryReportTitle() {
+            const sort = document.getElementById('inv-sort')?.value || 'brand';
+            return sort === 'inTime' ? '库存报表（按入库时间排列，最新在前）' : '库存报表（按品牌排列）';
+        }
+
+        function exportInventoryReport() {
+            const rows = getInventoryReportRows();
+            if (!rows.length) { showToast('当前筛选条件下没有库存记录', 'warning'); return; }
+            // Excel 兼容 HTML 工作簿：IMEI 和入库时间强制按文本写入，避免科学计数法、精度丢失及日期自动转换。
+            const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+            const headers = ['序号','IMEI串号','品牌','型号','存储规格','颜色','进货价(¥)','供应商','入库时间','状态','备注'];
+            const cell = (value, text = true) => `<td${text ? ' class="text-cell"' : ' class="number-cell"'}>${esc(value)}</td>`;
+            const body = rows.map((p, i) => `<tr>${cell(i + 1, false)}${cell(String(p.imei ?? ''))}${cell(p.brand)}${cell(p.model)}${cell(p.storage)}${cell(p.color)}${cell(Number(p.cost || 0).toFixed(2), false)}${cell(p.supplier)}${cell(String(p.inTime ?? ''))}${cell(p.status)}${cell(p.note || '')}</tr>`).join('');
+            const workbook = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>库存报表</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--><style>table{border-collapse:collapse;font-family:Arial,'Microsoft YaHei',sans-serif}th,td{border:1px solid #999;padding:6px 8px;mso-number-format:"\@"}th{background:#e8eef7;font-weight:bold}.text-cell{mso-number-format:"\@"}.number-cell{mso-number-format:"0.00"}</style></head><body><h2>${esc(inventoryReportTitle())}</h2><p>生成时间：${esc(getNowTimeStr())}　记录数量：${rows.length}</p><table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table><p>当前在库设备：${rows.length} 台　进货价总价：¥${rows.reduce((sum,p)=>sum+Number(p.cost||0),0).toFixed(2)}</p></body></html>`;
+            const blob = new Blob(['\ufeff', workbook], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `库存报表_${getTodayStr()}_${document.getElementById('inv-sort')?.value || 'brand'}.xls`;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast(`已导出 ${rows.length} 条库存记录（Excel格式，串号和入库时间按文本保存）`, 'success');
+        }
+
+        function printInventoryReport() {
+            const rows = getInventoryReportRows();
+            if (!rows.length) { showToast('当前筛选条件下没有库存记录', 'warning'); return; }
+            const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+            const body = rows.map((p, i) => `<tr>
+                <td>${i + 1}</td><td>${esc(p.imei)}</td><td>${esc(p.brand)}</td><td>${esc(p.model)}</td>
+                <td>${esc(p.storage)}</td><td>${esc(p.color)}</td><td>¥${Number(p.cost || 0).toFixed(2)}</td>
+                <td>${esc(p.supplier)}</td><td>${esc(p.inTime)}</td><td>${esc(p.status)}</td>
+            </tr>`).join('');
+            const w = window.open('about:blank', '_blank');
+            if (!w) { showToast('无法创建打印页面，请检查浏览器弹出窗口设置后重试', 'warning'); return; }
+            w.document.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>${inventoryReportTitle()}</title>
+                <style>body{font-family:Arial,'Microsoft YaHei',sans-serif;color:#222;padding:20px}h2{text-align:center;margin:0 0 8px}p{font-size:12px;color:#555;text-align:center;margin:0 0 18px}table{width:100%;border-collapse:collapse;font-size:10px}th,td{border:1px solid #999;padding:6px 4px;text-align:center;word-break:break-all}th{background:#eee}.summary{margin-top:12px;text-align:right;font-size:12px}@media print{body{padding:0}@page{size:landscape;margin:10mm}}</style>
+                </head><body><h2>${inventoryReportTitle()}</h2><p>生成时间：${esc(getNowTimeStr())}　记录数量：${rows.length}</p>
+                <table><thead><tr><th>序号</th><th>IMEI串号</th><th>品牌</th><th>型号</th><th>规格</th><th>颜色</th><th>进货价</th><th>供应商</th><th>入库时间</th><th>状态</th></tr></thead><tbody>${body}</tbody></table>
+                <div class="summary">当前在库设备：${rows.length} 台　进货价总价：¥${rows.reduce((sum,p)=>sum+Number(p.cost||0),0).toFixed(2)}</div>
+                <script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body></html>`);
+            w.document.close();
+        }
+
+        function openEditModal(id) {
+            if (!hasInventoryActionPermission('edit')) return showToast('当前账号没有库存编辑权限，请联系管理员', 'error');
+            const p = db.getPhones().find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('edit-phone-id').value = p.id;
+            document.getElementById('edit-brand').value = p.brand;
+            document.getElementById('edit-model').value = p.model;
+            document.getElementById('edit-storage').value = p.storage;
+            document.getElementById('edit-color').value = p.color;
+            document.getElementById('edit-cost').value = p.cost;
+            document.getElementById('edit-supplier').value = p.supplier;
+            document.getElementById('edit-status').value = p.status === '待检修' ? '待检修' : '在库';
+
+            const modal = document.getElementById('edit-phone-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('edit-phone-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('edit-phone-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-phone-id').value;
+            const phones = db.getPhones();
+            const idx = phones.findIndex(p => p.id === id);
+            if (idx === -1) return;
+
+            phones[idx].brand = document.getElementById('edit-brand').value.trim();
+            phones[idx].model = document.getElementById('edit-model').value.trim();
+            phones[idx].storage = document.getElementById('edit-storage').value.trim();
+            phones[idx].color = document.getElementById('edit-color').value.trim();
+            phones[idx].cost = Number(document.getElementById('edit-cost').value);
+            phones[idx].supplier = document.getElementById('edit-supplier').value.trim();
+            phones[idx].status = document.getElementById('edit-status').value;
+
+            db.savePhones(phones);
+            closeEditModal();
+            renderInventory();
+            showToast('手机信息已更新', 'success');
+        });
+
+        function deletePhone(id) {
+            if (!hasInventoryActionPermission('delete')) return showToast('当前账号没有库存删除权限，请联系管理员', 'error');
+            openConfirm('删除手机记录', '确定要从库存台账中删除这台机器吗？删除后不可恢复。', () => {
+                const phones = db.getPhones().filter(p => p.id !== id);
+                db.savePhones(phones);
+                renderInventory();
+                showToast('已删除该库存记录', 'success');
+            });
+        }
+
+        /* ==================== 2.5 库存批量调价 ==================== */
+        function renderBatchPriceOptions() {
+            const unsold = db.getPhones().filter(p => p.status === '在库');
+            const modelMap = new Map();
+            unsold.forEach(p => {
+                const key = `${p.brand}|||${p.model}`;
+                modelMap.set(key, (modelMap.get(key) || 0) + 1);
+            });
+            // bp-model-key 是隐藏字段，不是 select；搜索结果由 searchBatchModels 动态生成。
+            // 进入批量调价页时清空已选机型，避免旧选项逻辑导致无法选中。
+            document.getElementById('bp-model-key').value = '';
+            document.getElementById('bp-model-search').value = '';
+            document.getElementById('bp-model-results').classList.add('hidden');
+            document.getElementById('bp-model-clear').classList.add('hidden');
+            document.getElementById('bp-storage-filter').innerHTML = '<option value="">全部规格</option>';
+            document.getElementById('bp-value').value = '';
+            document.getElementById('bp-note').value = '';
+            renderBatchPricePreview();
+        }
+
+
+        function searchBatchModels(showAll = false) {
+            const query = document.getElementById('bp-model-search').value.trim().toLowerCase();
+            const results = document.getElementById('bp-model-results');
+            const phones = db.getPhones().filter(p => p.status === '在库');
+            const modelMap = new Map();
+            phones.forEach(p => {
+                const key = `${p.brand}|||${p.model}`;
+                modelMap.set(key, (modelMap.get(key) || 0) + 1);
+            });
+            const matches = Array.from(modelMap.entries()).filter(([key]) => {
+                if (!query && !showAll) return false;
+                const [brand, model] = key.split('|||');
+                return !query || `${brand} ${model}`.toLowerCase().includes(query);
+            });
+            if (!matches.length) {
+                results.innerHTML = `<div class="px-4 py-3 text-xs text-slate-400">${query ? '没有找到匹配的品牌或型号' : '暂无可调价的在库机型'}</div>`;
+            } else {
+                results.innerHTML = matches.map(([key, count]) => {
+                    const [brand, model] = key.split('|||');
+                    const safeKey = key.replace(/&/g, '&amp;').replace(/\"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    return `<button type="button" onclick="selectBatchModel(this.dataset.key)" data-key="${safeKey}" class="w-full text-left px-4 py-3 hover:bg-amber-50 border-b border-slate-100 last:border-0 flex items-center justify-between gap-3"><span class="min-w-0"><span class="block text-sm font-semibold text-slate-800">${brand} ${model}</span><span class="block text-[11px] text-slate-400 mt-0.5">品牌：${brand} · 型号：${model}</span></span><span class="shrink-0 text-[11px] text-amber-700 bg-amber-50 rounded-full px-2 py-1">${count} 台</span></button>`;
+                }).join('');
+            }
+            results.classList.remove('hidden');
+        }
+
+        function selectBatchModel(key) {
+            // 搜索控件使用隐藏 input 保存品牌|||型号，不再依赖原 select 的 options。
+            // 选择前重新核对库存，防止过期搜索结果指向已不存在的机型。
+            const exists = db.getPhones().some(p =>
+                p.status === '在库' && `${p.brand}|||${p.model}` === key
+            );
+            if (!exists) {
+                showToast('该机型已无可调价库存，请重新搜索', 'error');
+                searchBatchModels(true);
+                return;
+            }
+            const [brand, model] = key.split('|||');
+            document.getElementById('bp-model-key').value = key;
+            document.getElementById('bp-model-search').value = `${brand} ${model}`;
+            document.getElementById('bp-model-results').classList.add('hidden');
+            document.getElementById('bp-model-clear').classList.remove('hidden');
+            onBatchModelChange();
+        }
+
+        function clearBatchModelSelection() {
+            document.getElementById('bp-model-key').value = '';
+            document.getElementById('bp-model-search').value = '';
+            document.getElementById('bp-model-clear').classList.add('hidden');
+            document.getElementById('bp-storage-filter').innerHTML = '<option value="">全部规格</option>';
+            renderBatchPricePreview();
+            searchBatchModels(true);
+            document.getElementById('bp-model-search').focus();
+        }
+
+        document.addEventListener('click', function(event) {
+            const wrap = document.getElementById('bp-model-search')?.parentElement?.parentElement;
+            if (wrap && !wrap.contains(event.target)) document.getElementById('bp-model-results')?.classList.add('hidden');
+        });
+
+        function onBatchModelChange() {
+            const key = document.getElementById('bp-model-key').value;
+            const storageSel = document.getElementById('bp-storage-filter');
+            if (!key) {
+                storageSel.innerHTML = '<option value="">全部规格</option>';
+                renderBatchPricePreview();
+                return;
+            }
+            const [brand, model] = key.split('|||');
+            const matched = db.getPhones().filter(p => p.status === '在库' && p.brand === brand && p.model === model);
+            const storageCounts = new Map();
+            matched.forEach(p => {
+                storageCounts.set(p.storage, (storageCounts.get(p.storage) || 0) + 1);
+            });
+            storageSel.innerHTML = '<option value="">全部规格</option>' +
+                Array.from(storageCounts.entries()).map(([storage, count]) =>
+                    `<option value="${storage}">${storage} (${count}台)</option>`
+                ).join('');
+            renderBatchPricePreview();
+        }
+
+        function calcNewPrice(oldVal, mode, val) {
+            let next = oldVal;
+            if (mode === 'set') next = val;
+            else if (mode === 'delta') next = oldVal + val;
+            else if (mode === 'percent') next = oldVal * (1 + val / 100);
+            return Math.max(0, Math.round(next * 100) / 100);
+        }
+
+        function renderBatchPricePreview() {
+            const key = document.getElementById('bp-model-key').value;
+            const storageFilter = document.getElementById('bp-storage-filter').value;
+            const target = document.getElementById('bp-target').value;
+            const mode = document.getElementById('bp-mode').value;
+            const rawVal = document.getElementById('bp-value').value;
+            const hasVal = rawVal !== '' && !isNaN(Number(rawVal));
+            const val = hasVal ? Number(rawVal) : 0;
+
+            const labelMap = {
+                delta: '调整数值（正数涨价，负数降价）',
+                set: '统一设为目标价格 (¥)',
+                percent: '调整百分比 %（如 -5 表示降价5%）'
+            };
+            document.getElementById('bp-value-label').textContent = labelMap[mode];
+
+            const tbody = document.getElementById('bp-preview-body');
+            if (!key) {
+                document.getElementById('bp-count-hint').textContent = '已匹配 0 台在库设备';
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-6 text-slate-400 text-xs">请先选择品牌与型号</td></tr>';
+                return;
+            }
+
+            const [brand, model] = key.split('|||');
+            const matched = db.getPhones().filter(p =>
+                p.status === '在库' &&
+                p.brand === brand &&
+                p.model === model &&
+                (!storageFilter || p.storage === storageFilter)
+            );
+            document.getElementById('bp-count-hint').textContent = `已匹配 ${matched.length} 台在库设备${storageFilter ? `（${storageFilter}）` : ''}`;
+
+            tbody.innerHTML = matched.map(p => {
+                const oldP = Number(p[target]);
+                const newP = hasVal ? calcNewPrice(oldP, mode, val) : oldP;
+                const diff = Math.round((newP - oldP) * 100) / 100;
+                const diffCls = diff > 0 ? 'text-emerald-600 font-bold' : (diff < 0 ? 'text-rose-600 font-bold' : 'text-slate-400');
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-2.5 font-mono text-xs text-slate-600">${p.imei}</td>
+                        <td class="px-4 py-2.5 text-xs text-slate-600">${p.storage} · ${p.color}</td>
+                        <td class="px-4 py-2.5 text-xs">${p.status}</td>
+                        <td class="px-4 py-2.5 text-slate-700">${formatMoney(oldP)}</td>
+                        <td class="px-4 py-2.5 font-bold text-blue-600">${formatMoney(newP)}</td>
+                        <td class="px-4 py-2.5 ${diffCls}">${diff > 0 ? '+' : ''}${formatMoney(diff)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('batch-price-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const key = document.getElementById('bp-model-key').value;
+            const storageFilter = document.getElementById('bp-storage-filter').value;
+            const target = document.getElementById('bp-target').value;
+            const mode = document.getElementById('bp-mode').value;
+            const val = Number(document.getElementById('bp-value').value);
+            const note = document.getElementById('bp-note').value.trim();
+
+            if (!key) {
+                showToast('请先选择需要调价的品牌与型号', 'error');
+                return;
+            }
+
+            const [brand, model] = key.split('|||');
+            const phones = db.getPhones();
+            let count = 0;
+            phones.forEach(p => {
+                if (p.status === '在库' && p.brand === brand && p.model === model && (!storageFilter || p.storage === storageFilter)) {
+                    p[target] = calcNewPrice(Number(p[target]), mode, val);
+                    count++;
+                }
+            });
+
+            if (count === 0) {
+                showToast('未找到可调价的在库设备', 'error');
+                return;
+            }
+
+            db.savePhones(phones);
+
+            const logs = db.getLogs();
+            const targetLabel = target === 'price' ? '零售价' : '采购成本';
+            const modeLabel = mode === 'set' ? `统一设为¥${val}` : (mode === 'delta' ? `${val >= 0 ? '+' : ''}¥${val}` : `${val >= 0 ? '+' : ''}${val}%`);
+            const scopeLabel = storageFilter ? `${brand} ${model} [${storageFilter}]` : `${brand} ${model}`;
+            logs.push({
+                id: 'L' + Date.now().toString().slice(-6),
+                type: '调价',
+                refId: 'BP' + Date.now().toString().slice(-6),
+                desc: `${scopeLabel} (${count}台) ${targetLabel} ${modeLabel}`,
+                amount: 0,
+                profit: 0,
+                target: '库存批量调价',
+                date: getTodayStr(0),
+                time: getNowTimeStr(),
+                note: note || '批量调价'
+            });
+            db.saveLogs(logs);
+
+            showToast(`批量调价成功！已更新 ${count} 台 ${scopeLabel} 的${targetLabel}`, 'success');
+            switchPage('inventory');
+        });
+
+        /* ==================== 采购品牌/型号历史目录 ==================== */
+        function normalizeCatalogText(value) {
+            return String(value || '').trim();
+        }
+
+        function getPurchaseCatalog() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.PRODUCT_CATALOG) || '[]');
+                return Array.isArray(saved) ? saved : [];
+            } catch (_) { return []; }
+        }
+
+        function savePurchaseCatalog(catalog) {
+            localStorage.setItem(STORAGE_KEYS.PRODUCT_CATALOG, JSON.stringify(catalog));
+        }
+
+        function rememberPurchaseProduct(brandValue, modelValue) {
+            const brand = normalizeCatalogText(brandValue);
+            const model = normalizeCatalogText(modelValue);
+            if (!brand || !model) return;
+            const catalog = getPurchaseCatalog();
+            let entry = catalog.find(item => normalizeCatalogText(item.brand).toLowerCase() === brand.toLowerCase());
+            if (!entry) {
+                entry = { brand, models: [] };
+                catalog.push(entry);
+            }
+            if (!Array.isArray(entry.models)) entry.models = [];
+            if (!entry.models.some(value => normalizeCatalogText(value).toLowerCase() === model.toLowerCase())) entry.models.push(model);
+            // 保留用户最近输入的品牌写法，同时不丢失该品牌已有型号。
+            entry.brand = brand;
+            savePurchaseCatalog(catalog);
+            renderPurchaseBrandSuggestions();
+            renderPurchaseModelSuggestions();
+        }
+
+        function mergeExistingPhonesIntoPurchaseCatalog() {
+            const catalog = getPurchaseCatalog();
+            db.getPhones().forEach(phone => {
+                const brand = normalizeCatalogText(phone.brand);
+                const model = normalizeCatalogText(phone.model);
+                if (!brand || !model) return;
+                let entry = catalog.find(item => normalizeCatalogText(item.brand).toLowerCase() === brand.toLowerCase());
+                if (!entry) { entry = { brand, models: [] }; catalog.push(entry); }
+                if (!Array.isArray(entry.models)) entry.models = [];
+                if (!entry.models.some(value => normalizeCatalogText(value).toLowerCase() === model.toLowerCase())) entry.models.push(model);
+            });
+            savePurchaseCatalog(catalog);
+        }
+
+        function renderPurchaseBrandSuggestions() {
+            const list = document.getElementById('brand-suggestions');
+            if (!list) return;
+            const catalog = getPurchaseCatalog();
+            const brands = [...new Set(catalog.map(item => normalizeCatalogText(item.brand)).filter(Boolean))];
+            const defaults = ['Apple', '华为', '小米', 'vivo', 'OPPO', '荣耀'];
+            const merged = [...new Set([...defaults, ...brands])];
+            list.innerHTML = merged.map(brand => `<option value="${escapeHtml(brand)}"></option>`).join('');
+        }
+
+        function renderPurchaseModelSuggestions() {
+            const brand = normalizeCatalogText(document.getElementById('pur-brand')?.value);
+            const list = document.getElementById('pur-model-suggestions');
+            if (!list) return;
+            if (!brand) { list.innerHTML = ''; return; }
+            const catalog = getPurchaseCatalog();
+            const entry = catalog.find(item => normalizeCatalogText(item.brand).toLowerCase() === brand.toLowerCase());
+            const models = entry && Array.isArray(entry.models) ? entry.models : [];
+            list.innerHTML = [...new Set(models.map(normalizeCatalogText).filter(Boolean))]
+                .sort((a, b) => a.localeCompare(b, 'zh-CN'))
+                .map(model => `<option value="${escapeHtml(model)}"></option>`).join('');
+        }
+
+        const purchaseBrandInput = document.getElementById('pur-brand');
+        const purchaseModelInput = document.getElementById('pur-model');
+        purchaseBrandInput.addEventListener('input', renderPurchaseModelSuggestions);
+        purchaseBrandInput.addEventListener('change', renderPurchaseModelSuggestions);
+        purchaseBrandInput.addEventListener('blur', renderPurchaseModelSuggestions);
+        purchaseModelInput.addEventListener('focus', renderPurchaseModelSuggestions);
+
+        /* ==================== 3. 采购入库连续扫码 ==================== */
+        const purchaseImeiInput = document.getElementById('pur-imei');
+        const purchaseImeiStatus = document.getElementById('pur-imei-scan-status');
+
+        // HID 扫码枪通常逐字输入。当前行达到15位时立即补换行，
+        // 因此无需依赖扫码枪发送 Enter 后缀，也可连续扫描下一台设备。
+        purchaseImeiInput.addEventListener('input', function() {
+            const start = this.selectionStart;
+            const before = this.value;
+            const lines = before.split('\n');
+            let changed = false;
+            let addedBeforeCaret = 0;
+            let consumed = 0;
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                const isFinalLine = i === lines.length - 1;
+                // 仅对完整的15位数字行自动补换行，不干扰未完成的手动输入。
+                if (isFinalLine && /^\d{15}$/.test(line)) {
+                    lines[i] = line + '\n';
+                    changed = true;
+                    if (start >= before.length) addedBeforeCaret = 1;
+                }
+                consumed += line.length + (i < lines.length - 1 ? 1 : 0);
+            }
+
+            if (changed) {
+                this.value = lines.join('\n');
+                const caret = Math.min(this.value.length, start + addedBeforeCaret);
+                this.setSelectionRange(caret, caret);
+            }
+
+            const values = this.value.split(/[\s,，;；]+/).map(v => v.trim()).filter(Boolean);
+            const validCount = values.filter(v => /^\d{15}$/.test(v)).length;
+            purchaseImeiStatus.textContent = `已识别 ${validCount} 个有效串号 · 可继续连续扫码`;
+        });
+
+        /* ==================== 4. 采购入库（支持同规格批量/连续扫码） ==================== */
+        document.getElementById('purchase-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const rawImeis = document.getElementById('pur-imei').value;
+            const imeis = [...new Set(rawImeis.split(/[\s,，;；]+/).map(v => v.trim()).filter(Boolean))];
+            const phones = db.getPhones();
+            const brand = document.getElementById('pur-brand').value.trim();
+            const model = document.getElementById('pur-model').value.trim();
+            const storage = document.getElementById('pur-storage').value.trim();
+            const color = document.getElementById('pur-color').value.trim();
+            const cost = Number(document.getElementById('pur-cost').value);
+            const supplier = document.getElementById('pur-supplier').value.trim();
+            const note = document.getElementById('pur-note').value.trim();
+
+            if (!imeis.length) { showToast('请至少输入或扫描一个 IMEI', 'error'); return; }
+            const invalid = imeis.filter(v => !/^\d{15}$/.test(v));
+            if (invalid.length) { showToast(`发现 ${invalid.length} 个无效串号，IMEI必须为15位数字`, 'error'); return; }
+            if (!brand || !model || !storage || !color || !supplier || !Number.isFinite(cost) || cost < 0) {
+                showToast('请完整填写品牌、型号、规格、颜色、进货价和供应商', 'error'); return;
+            }
+            const existing = new Set(phones.map(p => String(p.imei)));
+            const duplicates = imeis.filter(v => existing.has(v));
+            const accepted = imeis.filter(v => !existing.has(v));
+            if (!accepted.length) { showToast('本次串号均已存在，未执行入库', 'error'); return; }
+
+            const now = getNowTimeStr();
+            const newPhones = accepted.map((imei, index) => ({
+                id: 'P' + Date.now().toString().slice(-6) + String(index).padStart(2, '0'),
+                imei, brand, model, storage, color, cost,
+                price: 0, // 采购入库不再录入建议零售价；可在库存编辑/批量调价中维护售价。
+                supplier, inTime: now, status: '在库', note
+            }));
+            db.savePhones([...newPhones, ...phones]);
+            // 采购成功后将品牌+型号写入本地历史目录，供下次快速选择。
+            rememberPurchaseProduct(brand, model);
+
+            const logs = db.getLogs();
+            newPhones.forEach(phone => logs.push({
+                id: 'L' + (Date.now() + logs.length).toString().slice(-8),
+                type: '入库', refId: phone.id,
+                desc: `${phone.brand} ${phone.model} (${phone.imei})`,
+                amount: -phone.cost, profit: 0, target: phone.supplier,
+                date: getTodayStr(0), time: now, note: phone.note || '采购批量入库'
+            }));
+            db.saveLogs(logs);
+            this.reset();
+            showToast(`入库成功 ${accepted.length} 台${duplicates.length ? `，跳过重复串号 ${duplicates.length} 个` : ''}。新机零售价默认为¥0，请在库存中维护售价。`, 'success');
+            updateBrandFilterOptions();
+        });
+
+        /* ==================== 4. 销售开单（多台手机统一结算） ==================== */
+        let saleCart = [];
+        let saleSearchMatches = [];
+        let saleSearchActiveIndex = 0;
+
+        function escapeSaleText(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+
+        function searchSalePhones() {
+            const q = document.getElementById('sale-phone-search').value.trim().toLowerCase();
+            const box = document.getElementById('sale-search-results');
+            if (!q) {
+                saleSearchMatches = [];
+                saleSearchActiveIndex = 0;
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
+            }
+            const inCart = new Set(saleCart.map(item => item.id));
+            saleSearchMatches = db.getPhones().filter(p => p.status === '在库' && !inCart.has(p.id) &&
+                `${p.imei} ${p.brand} ${p.model} ${p.storage} ${p.color}`.toLowerCase().includes(q)).slice(0, 30);
+            saleSearchActiveIndex = 0;
+            renderSaleSearchResults();
+        }
+
+        function renderSaleSearchResults() {
+            const box = document.getElementById('sale-search-results');
+            if (!saleSearchMatches.length) {
+                box.innerHTML = '<div class="px-3 py-4 text-sm text-slate-400 text-center">没有找到可添加的在库手机</div>';
+            } else {
+                box.innerHTML = saleSearchMatches.map((p, index) => `
+                    <button type="button" onclick="selectSalePhone('${String(p.id).replace(/'/g, "\\'")}')" class="w-full text-left px-3 py-2.5 border-b border-slate-100 last:border-0 ${index === saleSearchActiveIndex ? 'bg-blue-50' : 'hover:bg-blue-50'}">
+                        <div class="font-semibold text-sm text-slate-800">${escapeSaleText(p.brand)} ${escapeSaleText(p.model)} · ${escapeSaleText(p.storage)} ${escapeSaleText(p.color)}</div>
+                        <div class="text-xs text-slate-500 font-mono mt-0.5">IMEI：${escapeSaleText(p.imei)}　${index === saleSearchActiveIndex ? '按回车确认' : '点击选择'}</div>
+                    </button>`).join('');
+            }
+            box.classList.remove('hidden');
+        }
+
+        function selectSalePhone(id) {
+            const added = addSalePhoneToCart(id);
+            document.getElementById('sale-search-results').classList.add('hidden');
+            saleSearchMatches = [];
+            saleSearchActiveIndex = 0;
+            document.getElementById('sale-phone-search').value = '';
+            if (!added) document.getElementById('sale-phone-search').focus();
+        }
+
+        document.getElementById('sale-phone-search').addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                if (!saleSearchMatches.length) return;
+                e.preventDefault();
+                const delta = e.key === 'ArrowDown' ? 1 : -1;
+                saleSearchActiveIndex = (saleSearchActiveIndex + delta + saleSearchMatches.length) % saleSearchMatches.length;
+                renderSaleSearchResults();
+                return;
+            }
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (!this.value.trim()) return;
+                if (!saleSearchMatches.length) {
+                    searchSalePhones();
+                    return;
+                }
+                const chosen = saleSearchMatches[saleSearchActiveIndex] || saleSearchMatches[0];
+                if (chosen) selectSalePhone(chosen.id);
+            }
+        });
+
+        function renderSaleFormOptions() {
+            const inStock = db.getPhones().filter(p => p.status === '在库' && !saleCart.some(item => item.id === p.id));
+            const sel = document.getElementById('sale-phone-id');
+            sel.innerHTML = '<option value="">-- 请选择在库手机 --</option>' +
+                inStock.map(p => `<option value="${escapeSaleText(p.id)}">${escapeSaleText(p.brand)} ${escapeSaleText(p.model)} | ${escapeSaleText(p.storage)} ${escapeSaleText(p.color)} | IMEI:${escapeSaleText(p.imei)}</option>`).join('');
+            sel.value = '';
+            renderSaleCart();
+        }
+
+        function onSalePhoneSelect() {
+            // 下拉框只负责选机；点击“添加”后才加入本单，避免误选直接销售。
+        }
+
+        function addSelectedSalePhone() {
+            const id = document.getElementById('sale-phone-id').value;
+            if (!id) { showToast('请先选择一台在库手机', 'error'); return; }
+            addSalePhoneToCart(id);
+        }
+
+        function addSalePhoneToCart(id) {
+            if (saleCart.some(item => item.id === id)) { showToast('这台手机已经在本单中', 'warning'); return false; }
+            const p = db.getPhones().find(x => x.id === id && x.status === '在库');
+            if (!p) { showToast('手机不存在或已不在库存中', 'error'); return false; }
+            // 机型确认后自动定位到该台手机的实收价格输入框。
+            saleCart.push({ id: p.id, amount: Number(p.price || 0) });
+            renderSaleFormOptions();
+            showToast(`已添加 ${p.brand} ${p.model}（${p.imei}），请输入实收价格后按回车`, 'success');
+            setTimeout(() => {
+                const priceInput = document.getElementById(`sale-price-${p.id}`);
+                if (priceInput) { priceInput.focus(); priceInput.select(); }
+            }, 0);
+            return true;
+        }
+
+        function finishSalePriceEntry(event, id) {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            updateSaleCartAmount(id, event.currentTarget.value);
+            const search = document.getElementById('sale-phone-search');
+            search.value = '';
+            searchSalePhones();
+            search.focus();
+        }
+
+        function removeSaleCartItem(id) {
+            saleCart = saleCart.filter(item => item.id !== id);
+            renderSaleFormOptions();
+        }
+
+        function updateSaleCartAmount(id, value) {
+            const item = saleCart.find(x => x.id === id);
+            if (!item) return;
+            item.amount = value === '' ? 0 : Math.max(0, Number(value) || 0);
+            updateSaleCartSummary();
+        }
+
+        function renderSaleCart() {
+            const box = document.getElementById('sale-cart-list');
+            if (!saleCart.length) {
+                box.innerHTML = '<div class="px-4 py-6 text-center text-sm text-slate-400">请搜索或选择手机添加到本单</div>';
+            } else {
+                const phones = db.getPhones();
+                box.innerHTML = saleCart.map(item => {
+                    const p = phones.find(x => x.id === item.id);
+                    if (!p) return '';
+                    return `<div class="p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                        <div class="min-w-0 flex-1"><div class="font-semibold text-sm text-slate-800">${escapeSaleText(p.brand)} ${escapeSaleText(p.model)} · ${escapeSaleText(p.storage)} ${escapeSaleText(p.color)}</div>
+                        <div class="text-xs text-slate-500 font-mono mt-1">IMEI：${escapeSaleText(p.imei)}　进货成本：${formatMoney(p.cost)}</div></div>
+                        <div class="flex items-center gap-2"><label class="text-xs text-slate-500 whitespace-nowrap">单台实收 ¥</label>
+                        <input type="number" id="sale-price-${escapeSaleText(item.id)}" min="0" step="0.01" value="${Number(item.amount).toFixed(2)}" onchange="updateSaleCartAmount('${String(item.id).replace(/'/g, "\\'")}', this.value)" onkeydown="finishSalePriceEntry(event, '${String(item.id).replace(/'/g, "\\'")}')" aria-label="${escapeSaleText(p.model)} 实收价格，输入后按回车继续搜索" class="w-28 px-2.5 py-2 border border-slate-200 rounded-lg text-sm font-semibold text-blue-700">
+                        <button type="button" onclick="removeSaleCartItem('${String(item.id).replace(/'/g, "\\'")}')" class="px-2.5 py-2 text-rose-600 hover:bg-rose-50 rounded-lg" title="移除"><i class="fa-solid fa-trash"></i></button></div>
+                    </div>`;
+                }).join('');
+            }
+            updateSaleCartSummary();
+        }
+
+        function updateSaleCartSummary() {
+            const phones = db.getPhones();
+            const selected = saleCart.map(item => ({ item, phone: phones.find(p => p.id === item.id) })).filter(x => x.phone);
+            const cost = selected.reduce((sum, x) => sum + Number(x.phone.cost || 0), 0);
+            const total = selected.reduce((sum, x) => sum + Number(x.item.amount || 0), 0);
+            const profit = total - cost;
+            document.getElementById('sale-cart-count').textContent = `${selected.length} 台`;
+            document.getElementById('sale-cart-cost').textContent = formatMoney(cost);
+            document.getElementById('sale-cart-total').textContent = formatMoney(total);
+            const profitEl = document.getElementById('sale-cart-profit');
+            profitEl.textContent = formatMoney(profit);
+            profitEl.className = profit >= 0 ? 'text-emerald-700 text-lg' : 'text-rose-700 text-lg';
+            document.getElementById('sale-amount').value = total.toFixed(2);
+        }
+
+        function updateSaleProfitPreview() { updateSaleCartSummary(); }
+
+        document.getElementById('sale-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (!saleCart.length) { showToast('请至少添加一台在库手机', 'error'); return; }
+            const phones = db.getPhones();
+            const selected = saleCart.map(item => ({ item, index: phones.findIndex(p => p.id === item.id && p.status === '在库') }));
+            if (selected.some(x => x.index === -1)) { showToast('本单有手机已不在库存中，请刷新后重新选择', 'error'); return; }
+            if (saleCart.some(item => !Number.isFinite(Number(item.amount)) || Number(item.amount) < 0)) { showToast('请检查每台手机的实收金额', 'error'); return; }
+
+            const customer = document.getElementById('sale-customer').value.trim();
+            const phoneNum = document.getElementById('sale-phone-num').value.trim();
+            const payment = document.getElementById('sale-payment').value;
+            const note = document.getElementById('sale-note').value.trim();
+            const nowTime = getNowTimeStr();
+            const today = getTodayStr(0);
+            const orders = db.getOrders();
+            const logs = db.getLogs();
+            const batchId = 'SO' + Date.now().toString().slice(-8);
+            let totalAmount = 0;
+            let totalProfit = 0;
+
+            selected.forEach(({ item, index }, i) => {
+                const p = phones[index];
+                const amount = Number(item.amount || 0);
+                const profit = amount - Number(p.cost || 0);
+                p.status = '已售';
+                const orderId = `${batchId}-${i + 1}`;
+                orders.unshift({
+                    id: orderId, batchId, phoneId: p.id, imei: p.imei,
+                    model: `${p.brand} ${p.model} (${p.storage} ${p.color})`,
+                    customer, phone: phoneNum, cost: p.cost, amount, profit, payment,
+                    status: '已完成', date: today, time: nowTime, note,
+                    batchCount: selected.length, batchTotal: selected.reduce((sum, x) => sum + Number(x.item.amount || 0), 0)
+                });
+                logs.push({
+                    id: 'L' + (Date.now() + i).toString().slice(-8), type: '销售', refId: orderId,
+                    desc: `${p.brand} ${p.model} (${p.imei})`, amount, profit,
+                    target: [customer, phoneNum].filter(Boolean).join(' / ') || '散客',
+                    date: today, time: nowTime, note: note || `${payment}（批次${batchId}）`
+                });
+                totalAmount += amount;
+                totalProfit += profit;
+            });
+
+            db.savePhones(phones);
+            db.saveOrders(orders);
+            db.saveLogs(logs);
+            this.reset();
+            saleCart = [];
+            renderSaleFormOptions();
+            document.getElementById('sale-search-results').classList.add('hidden');
+            showToast(`批量开单成功！${selected.length} 台手机一次收款 ${formatMoney(totalAmount)}，毛利 ${formatMoney(totalProfit)}`, 'success');
+        });
+
+        /* ==================== 5. 销售退货 ==================== */
+        function renderReturnFormOptions() {
+            const activeOrders = db.getOrders().filter(o => o.status === '已完成');
+            const sel = document.getElementById('ret-order-id');
+            const searchEl = document.getElementById('ret-order-search');
+            if (!sel) return;
+            const previousValue = sel.value;
+            const keyword = (searchEl?.value || '').trim().toLowerCase();
+            const matchedOrders = activeOrders.filter(o => {
+                if (!keyword) return true;
+                const phone = db.getPhones().find(p => p.id === o.phoneId);
+                const searchable = [o.id, o.batchId, o.imei, o.model, o.customer, phone?.brand, phone?.model, phone?.imei]
+                    .filter(Boolean).join(' ').toLowerCase();
+                return searchable.includes(keyword);
+            });
+            sel.innerHTML = '<option value="">' + (matchedOrders.length ? `-- 找到 ${matchedOrders.length} 条记录，按回车选择或手动点选 --` : '-- 没有找到匹配的已售手机 --') + '</option>' +
+                matchedOrders.map(o => `<option value="${o.id}">${o.model || ''} | IMEI:${o.imei || '-'} | 单号:${o.id} | ${o.customer || '散客'} | 实收:¥${Number(o.amount || 0).toFixed(2)}</option>`).join('');
+            if (previousValue && matchedOrders.some(o => o.id === previousValue)) {
+                sel.value = previousValue;
+            } else if (previousValue) {
+                sel.value = '';
+                document.getElementById('ret-amount').value = '';
+            }
+            const resultsBox = document.getElementById('ret-search-results');
+            if (resultsBox) {
+                resultsBox.innerHTML = '';
+                resultsBox.classList.toggle('hidden', !keyword || matchedOrders.length === 0);
+                matchedOrders.forEach(order => {
+                    const row = document.createElement('button');
+                    row.type = 'button';
+                    row.className = 'w-full text-left px-3 py-2.5 hover:bg-rose-50 focus:bg-rose-50 focus:outline-none transition';
+                    row.textContent = `${order.model || '未知机型'}  |  IMEI: ${order.imei || '-'}  |  单号: ${order.id}  |  实收: ¥${Number(order.amount || 0).toFixed(2)}`;
+                    row.addEventListener('click', () => {
+                        sel.value = order.id;
+                        onReturnOrderSelect();
+                    });
+                    resultsBox.appendChild(row);
+                });
+            }
+            const hint = document.getElementById('ret-search-hint');
+            if (hint) hint.textContent = keyword
+                ? (matchedOrders.length ? `找到 ${matchedOrders.length} 条未退货记录；按回车选择第一条，或点击下方机型。` : '没有找到匹配的未退货手机。')
+                : '输入关键词后自动显示匹配机型；按回车选择第一条结果，再输入退款金额。仅显示尚未退货的销售记录。';
+        }
+
+        function handleReturnSearchKeydown(event) {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            const sel = document.getElementById('ret-order-id');
+            if (!sel || sel.options.length <= 1) {
+                showToast('没有找到可退货的已售手机', 'error');
+                return;
+            }
+            // 回车确认当前搜索结果中的第一条匹配记录
+            sel.selectedIndex = 1;
+            onReturnOrderSelect();
+        }
+
+        function onReturnOrderSelect() {
+            const id = document.getElementById('ret-order-id').value;
+            const o = db.getOrders().find(x => x.id === id && x.status === '已完成');
+            const amountEl = document.getElementById('ret-amount');
+            amountEl.value = o ? Number(o.amount || 0).toFixed(2) : '';
+            if (o) {
+                amountEl.focus();
+                amountEl.select();
+            }
+        }
+
+        function handleReturnAmountKeydown(event) {
+            if (event.key !== 'Enter') return;
+            // 金额输入完成后不自动提交退货，转到确认按钮，由操作员手动确认
+            event.preventDefault();
+            document.getElementById('ret-submit-btn')?.focus();
+        }
+
+        document.getElementById('return-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const orderId = document.getElementById('ret-order-id').value;
+            const orders = db.getOrders();
+            const oIdx = orders.findIndex(o => o.id === orderId && o.status === '已完成');
+            if (oIdx === -1) {
+                showToast('请选择有效的已完成销售订单', 'error');
+                return;
+            }
+
+            const o = orders[oIdx];
+            const refundAmount = Number(document.getElementById('ret-amount').value);
+            const newPhoneStatus = document.getElementById('ret-phone-status').value;
+            const reason = document.getElementById('ret-reason').value;
+            const note = document.getElementById('ret-note').value.trim();
+
+            o.status = '已退货';
+            db.saveOrders(orders);
+
+            const phones = db.getPhones();
+            const pIdx = phones.findIndex(p => p.id === o.phoneId);
+            if (pIdx !== -1) {
+                phones[pIdx].status = newPhoneStatus;
+                db.savePhones(phones);
+            }
+
+            const logs = db.getLogs();
+            logs.push({
+                id: 'L' + Date.now().toString().slice(-6),
+                type: '退货',
+                refId: o.id,
+                desc: `${o.model} (${o.imei})`,
+                amount: -refundAmount,
+                profit: -o.profit,
+                target: o.customer,
+                date: getTodayStr(0),
+                time: getNowTimeStr(),
+                note: `${reason}${note ? ' - ' + note : ''} (转${newPhoneStatus})`
+            });
+            db.saveLogs(logs);
+
+            this.reset();
+            renderReturnFormOptions();
+            showToast(`退货处理成功！已扣减销售额 ${formatMoney(refundAmount)}，机器已转为【${newPhoneStatus}】`, 'success');
+        });
+
+        /* ==================== 6. 销售换货 ==================== */
+        function renderExchangeFormOptions() {
+            const oldSel = document.getElementById('exc-old-order-id');
+            const newSel = document.getElementById('exc-new-phone-id');
+            oldSel.innerHTML = '<option value="">-- 选择原订单 --</option>';
+            newSel.innerHTML = '<option value="">-- 选择新手机 --</option>';
+            document.getElementById('exc-old-search').value = '';
+            document.getElementById('exc-new-search').value = '';
+            document.getElementById('exc-new-search').disabled = true;
+            document.getElementById('exc-old-results').classList.add('hidden');
+            document.getElementById('exc-new-results').classList.add('hidden');
+            document.getElementById('exc-old-selected').classList.add('hidden');
+            document.getElementById('exc-new-selected').classList.add('hidden');
+            document.getElementById('exc-new-sale-price').value = '';
+            document.getElementById('exc-new-sale-price').disabled = true;
+            document.getElementById('exc-diff-hint').textContent = '请先搜索并选择原已售手机';
+            document.getElementById('exc-diff-amount').value = '';
+        }
+
+        function exchangeSearchText(value) {
+            return String(value || '').trim().toLowerCase();
+        }
+
+        function searchExchangeOldOrders() {
+            const q = exchangeSearchText(document.getElementById('exc-old-search').value);
+            const box = document.getElementById('exc-old-results');
+            const orders = db.getOrders().filter(o => o.status === '已完成');
+            const matches = q ? orders.filter(o => {
+                const phone = db.getPhones().find(p => p.id === o.phoneId);
+                return [o.id, o.imei, o.model, o.customer, phone && phone.brand, phone && phone.model]
+                    .some(v => exchangeSearchText(v).includes(q));
+            }).slice(0, 30) : [];
+            box.innerHTML = matches.map(o => `<button type="button" data-order-id="${o.id}" class="w-full text-left px-3 py-2.5 border-b border-slate-100 last:border-0 hover:bg-purple-50 text-sm"><span class="font-semibold text-slate-800">${o.model || '手机'} </span><span class="text-slate-500">| IMEI ${o.imei || '-'} | 单号 ${o.id}</span><span class="block text-xs text-slate-500 mt-0.5">原成交价：${formatMoney(o.amount)}${o.customer ? ' · 客户：' + o.customer : ''}</span></button>`).join('');
+            box.classList.toggle('hidden', matches.length === 0);
+            return matches;
+        }
+
+        function selectExchangeOldOrder(orderId) {
+            const o = db.getOrders().find(x => x.id === orderId && x.status === '已完成');
+            if (!o) return false;
+            document.getElementById('exc-old-order-id').innerHTML = `<option value="${o.id}">${o.id}</option>`;
+            document.getElementById('exc-old-order-id').value = o.id;
+            const selected = document.getElementById('exc-old-selected');
+            selected.innerHTML = `<strong>${o.model || '原已售手机'}</strong><div class="text-xs text-slate-500 mt-1">IMEI：${o.imei || '-'}　销售单号：${o.id}　原成交价：${formatMoney(o.amount)}</div>`;
+            selected.classList.remove('hidden');
+            document.getElementById('exc-old-results').classList.add('hidden');
+            document.getElementById('exc-new-search').disabled = false;
+            document.getElementById('exc-diff-hint').textContent = '原机已选定，请搜索新在库替换机';
+            return true;
+        }
+
+        function searchExchangeNewPhones() {
+            const q = exchangeSearchText(document.getElementById('exc-new-search').value);
+            const box = document.getElementById('exc-new-results');
+            const phones = db.getPhones().filter(p => p.status === '在库');
+            const matches = q ? phones.filter(p => [p.id, p.imei, p.brand, p.model, p.storage, p.color]
+                .some(v => exchangeSearchText(v).includes(q))).slice(0, 30) : [];
+            box.innerHTML = matches.map(p => `<button type="button" data-phone-id="${p.id}" class="w-full text-left px-3 py-2.5 border-b border-slate-100 last:border-0 hover:bg-purple-50 text-sm"><span class="font-semibold text-slate-800">${p.brand} ${p.model}</span><span class="text-slate-500"> | ${p.storage || ''} ${p.color || ''}</span><span class="block text-xs text-slate-500 mt-0.5">IMEI：${p.imei} · 当前标价：${formatMoney(p.price)}</span></button>`).join('');
+            box.classList.toggle('hidden', matches.length === 0);
+            return matches;
+        }
+
+        function selectExchangeNewPhone(phoneId) {
+            const p = db.getPhones().find(x => x.id === phoneId && x.status === '在库');
+            if (!p) return false;
+            document.getElementById('exc-new-phone-id').innerHTML = `<option value="${p.id}">${p.brand} ${p.model}</option>`;
+            document.getElementById('exc-new-phone-id').value = p.id;
+            const selected = document.getElementById('exc-new-selected');
+            selected.innerHTML = `<strong>${p.brand} ${p.model} (${p.storage || ''} ${p.color || ''})</strong><div class="text-xs text-slate-500 mt-1">IMEI：${p.imei}　进货成本：${formatMoney(p.cost)}</div>`;
+            selected.classList.remove('hidden');
+            document.getElementById('exc-new-results').classList.add('hidden');
+            const priceInput = document.getElementById('exc-new-sale-price');
+            priceInput.disabled = false;
+            priceInput.value = Number(p.price || 0).toFixed(2);
+            calculateExchangeDiff();
+            priceInput.focus();
+            priceInput.select();
+            return true;
+        }
+
+        function calculateExchangeDiff() {
+            const oldId = document.getElementById('exc-old-order-id').value;
+            const newId = document.getElementById('exc-new-phone-id').value;
+            const oldOrder = db.getOrders().find(x => x.id === oldId);
+            const newPhone = db.getPhones().find(x => x.id === newId);
+            const salePriceInput = document.getElementById('exc-new-sale-price');
+            const diffInput = document.getElementById('exc-diff-amount');
+            const hint = document.getElementById('exc-diff-hint');
+            if (!oldOrder || !newPhone || salePriceInput.value === '') {
+                diffInput.value = '';
+                hint.textContent = '请先选择原订单和新机，并输入新机成交售价';
+                return;
+            }
+            const salePrice = Number(salePriceInput.value);
+            if (!Number.isFinite(salePrice) || salePrice < 0) {
+                diffInput.value = '';
+                hint.textContent = '请输入有效的新机成交售价';
+                return;
+            }
+            const diff = Number((salePrice - Number(oldOrder.amount || 0)).toFixed(2));
+            diffInput.value = diff.toFixed(2);
+            if (diff > 0) hint.textContent = `新机成交价高于原机，客户需补差价：${formatMoney(diff)}`;
+            else if (diff < 0) hint.textContent = `新机成交价低于原机，应退给客户：${formatMoney(Math.abs(diff))}`;
+            else hint.textContent = '平价换货，无需补退差价';
+        }
+
+        // 换货键盘流程：原机搜索回车选择；再次回车进入新机搜索；新机回车选择后填写售价。
+        document.getElementById('exc-old-search').addEventListener('input', function() {
+            // 修改原机搜索词时，清除之前选中的原机及其后续新机，避免旧选择误提交。
+            if (document.getElementById('exc-old-order-id').value) {
+                document.getElementById('exc-old-order-id').innerHTML = '<option value="">-- 选择原订单 --</option>';
+                document.getElementById('exc-old-selected').classList.add('hidden');
+                document.getElementById('exc-new-search').value = '';
+                document.getElementById('exc-new-search').disabled = true;
+                document.getElementById('exc-new-phone-id').innerHTML = '<option value="">-- 选择新手机 --</option>';
+                document.getElementById('exc-new-selected').classList.add('hidden');
+                document.getElementById('exc-new-sale-price').value = '';
+                document.getElementById('exc-new-sale-price').disabled = true;
+                document.getElementById('exc-diff-amount').value = '';
+            }
+            searchExchangeOldOrders();
+        });
+        document.getElementById('exc-old-search').addEventListener('keydown', function(e) {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const selectedId = document.getElementById('exc-old-order-id').value;
+            if (selectedId) {
+                document.getElementById('exc-new-search').focus();
+                return;
+            }
+            const matches = searchExchangeOldOrders();
+            if (matches.length) selectExchangeOldOrder(matches[0].id);
+            else showToast('没有找到符合条件的已售手机', 'warning');
+        });
+        document.getElementById('exc-old-results').addEventListener('click', function(e) {
+            const btn = e.target.closest('[data-order-id]');
+            if (btn) selectExchangeOldOrder(btn.dataset.orderId);
+        });
+        document.getElementById('exc-new-search').addEventListener('input', function() {
+            // 修改新机搜索词时，清除旧的新机选择与价格，要求重新确认。
+            if (document.getElementById('exc-new-phone-id').value) {
+                document.getElementById('exc-new-phone-id').innerHTML = '<option value="">-- 选择新手机 --</option>';
+                document.getElementById('exc-new-selected').classList.add('hidden');
+                document.getElementById('exc-new-sale-price').value = '';
+                document.getElementById('exc-new-sale-price').disabled = true;
+                document.getElementById('exc-diff-amount').value = '';
+                document.getElementById('exc-diff-hint').textContent = '请重新选择新机并输入成交售价';
+            }
+            searchExchangeNewPhones();
+        });
+        document.getElementById('exc-new-search').addEventListener('keydown', function(e) {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const selectedId = document.getElementById('exc-new-phone-id').value;
+            if (selectedId) {
+                document.getElementById('exc-new-sale-price').focus();
+                document.getElementById('exc-new-sale-price').select();
+                return;
+            }
+            const matches = searchExchangeNewPhones();
+            if (matches.length) selectExchangeNewPhone(matches[0].id);
+            else showToast('没有找到符合条件的在库替换机', 'warning');
+        });
+        document.getElementById('exc-new-results').addEventListener('click', function(e) {
+            const btn = e.target.closest('[data-phone-id]');
+            if (btn) selectExchangeNewPhone(btn.dataset.phoneId);
+        });
+        document.getElementById('exc-new-sale-price').addEventListener('input', calculateExchangeDiff);
+        document.getElementById('exc-new-sale-price').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                calculateExchangeDiff();
+                document.getElementById('exc-old-status').focus();
+            }
+        });
+
+        document.getElementById('exchange-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const oldOrderId = document.getElementById('exc-old-order-id').value;
+            const newPhoneId = document.getElementById('exc-new-phone-id').value;
+            const diffAmount = Number(document.getElementById('exc-diff-amount').value || 0);
+            const newSalePrice = Number(document.getElementById('exc-new-sale-price').value);
+            const oldStatus = document.getElementById('exc-old-status').value;
+            const reason = document.getElementById('exc-reason').value.trim();
+            const note = document.getElementById('exc-note').value.trim();
+
+            const orders = db.getOrders();
+            const phones = db.getPhones();
+            const oIdx = orders.findIndex(o => o.id === oldOrderId && o.status === '已完成');
+            const newPIdx = phones.findIndex(p => p.id === newPhoneId && p.status === '在库');
+
+            if (oIdx === -1 || newPIdx === -1 || !Number.isFinite(newSalePrice) || newSalePrice < 0) {
+                showToast('请完成原机、新替换机和新机成交售价的选择', 'error');
+                return;
+            }
+
+            const oldOrder = orders[oIdx];
+            const newPhone = phones[newPIdx];
+            const calculatedDiff = Number((newSalePrice - Number(oldOrder.amount || 0)).toFixed(2));
+            if (Math.abs(calculatedDiff - diffAmount) > 0.009) {
+                showToast('差价金额与新机成交售价不一致，请重新核对', 'error');
+                return;
+            }
+            const nowTime = getNowTimeStr();
+            const today = getTodayStr(0);
+
+            oldOrder.status = '已换货';
+            const oldPIdx = phones.findIndex(p => p.id === oldOrder.phoneId);
+            if (oldPIdx !== -1) phones[oldPIdx].status = oldStatus;
+            newPhone.status = '已售';
+            db.savePhones(phones);
+
+            const newOrderAmount = newSalePrice;
+            const newOrderProfit = newOrderAmount - newPhone.cost;
+            const profitDiff = newOrderProfit - oldOrder.profit;
+            const newOrderId = 'SO' + Date.now().toString().slice(-6);
+            orders.unshift({
+                id: newOrderId,
+                phoneId: newPhone.id,
+                imei: newPhone.imei,
+                model: `${newPhone.brand} ${newPhone.model} (${newPhone.storage} ${newPhone.color})`,
+                customer: oldOrder.customer,
+                phone: oldOrder.phone,
+                cost: newPhone.cost,
+                amount: newOrderAmount,
+                profit: newOrderProfit,
+                payment: '换货结转',
+                status: '已完成',
+                date: today,
+                time: nowTime,
+                note: `换自订单 ${oldOrder.id}`
+            });
+            db.saveOrders(orders);
+
+            const logs = db.getLogs();
+            logs.push({
+                id: 'L' + Date.now().toString().slice(-6),
+                type: '换货',
+                refId: `${oldOrder.id}→${newOrderId}`,
+                desc: `原机转${oldStatus} / 换出 ${newPhone.brand} ${newPhone.model}`,
+                amount: diffAmount,
+                profit: profitDiff,
+                target: oldOrder.customer,
+                date: today,
+                time: nowTime,
+                note: `${reason}${note ? ' - ' + note : ''}`
+            });
+            db.saveLogs(logs);
+
+            this.reset();
+            renderExchangeFormOptions();
+            showToast('换货办理成功！原机与新机库存已同步更新', 'success');
+        });
+
+        /* ==================== 7. 财务流水报表 ==================== */
+        function clearFinanceFilters() {
+            document.getElementById('fin-search').value = '';
+            document.getElementById('fin-type-filter').value = '';
+            document.getElementById('fin-date-from').value = '';
+            document.getElementById('fin-date-to').value = '';
+            renderFinance();
+        }
+
+        const SALES_PRINT_DEFAULT_FIELDS = [
+            { key: 'date', label: '日期', title: '日期', width: 9 },
+            { key: 'brandModel', label: '品牌型号', title: '品牌型号', width: 17 },
+            { key: 'imei', label: '串号', title: '串号', width: 16 },
+            { key: 'quantity', label: '数量', title: '数量', width: 6 },
+            { key: 'cost', label: '进价', title: '进价', width: 9 },
+            { key: 'amount', label: '销售价', title: '销售价', width: 9 },
+            { key: 'profit', label: '利润', title: '利润', width: 9 },
+            { key: 'customer', label: '客户名', title: '客户名', width: 9 },
+            { key: 'payment', label: '支付方式', title: '支付方式', width: 10 }
+        ];
+        function getSalesPrintLayout() {
+            try {
+                const saved = JSON.parse(localStorage.getItem('ps_sales_print_layout_v1') || 'null');
+                if (Array.isArray(saved) && saved.length) {
+                    const byKey = new Map(saved.map(x => [x.key, x]));
+                    return [...saved.filter(x => SALES_PRINT_DEFAULT_FIELDS.some(d => d.key === x.key)), ...SALES_PRINT_DEFAULT_FIELDS.filter(d => !byKey.has(d.key)).map(x => ({...x}))];
+                }
+            } catch (e) {}
+            return SALES_PRINT_DEFAULT_FIELDS.map(x => ({...x}));
+        }
+        function saveSalesPrintLayout(layout) { localStorage.setItem('ps_sales_print_layout_v1', JSON.stringify(layout)); }
+        function renderSalesPrintEditor() {
+            const host = document.getElementById('sales-print-fields'); if (!host) return;
+            const layout = getSalesPrintLayout();
+            host.innerHTML = layout.map((f, i) => `<div class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2" data-print-index="${i}">
+                <input type="checkbox" ${f.enabled !== false ? 'checked' : ''} aria-label="打印${escapeHtml(f.label)}列" onchange="updateSalesPrintField(${i},'enabled',this.checked)" class="rounded">
+                <input type="text" value="${escapeHtml(f.title || f.label)}" aria-label="${escapeHtml(f.label)}列标题" onchange="updateSalesPrintField(${i},'title',this.value)" class="min-w-0 flex-1 px-2 py-1 border border-slate-200 rounded text-sm">
+                <button type="button" onclick="moveSalesPrintField(${i},-1)" ${i===0?'disabled':''} class="px-2 py-1 rounded border text-xs disabled:opacity-30">↑</button>
+                <button type="button" onclick="moveSalesPrintField(${i},1)" ${i===layout.length-1?'disabled':''} class="px-2 py-1 rounded border text-xs disabled:opacity-30">↓</button>
+            </div>`).join('');
+        }
+        function toggleSalesPrintEditor() { const el=document.getElementById('sales-print-editor'); el.classList.toggle('hidden'); renderSalesPrintEditor(); }
+        function updateSalesPrintField(index, key, value) { const layout=getSalesPrintLayout(); if(!layout[index])return; layout[index][key]=value; saveSalesPrintLayout(layout); }
+        function moveSalesPrintField(index, delta) { const layout=getSalesPrintLayout(), target=index+delta; if(target<0||target>=layout.length)return; [layout[index],layout[target]]=[layout[target],layout[index]]; saveSalesPrintLayout(layout); renderSalesPrintEditor(); }
+        function resetSalesPrintLayout() { saveSalesPrintLayout(SALES_PRINT_DEFAULT_FIELDS.map(x=>({...x}))); renderSalesPrintEditor(); showToast('打印列已恢复默认排列','success'); }
+        function getSalesReportRows() {
+            const orders=db.getOrders(), logs=db.getLogs();
+            const q=(document.getElementById('fin-search')?.value||'').trim().toLowerCase();
+            const type=document.getElementById('fin-type-filter')?.value||'';
+            const from=document.getElementById('fin-date-from')?.value||'', to=document.getElementById('fin-date-to')?.value||'';
+            if(type && type!=='销售') return [];
+            const salesLogs=logs.filter(l=>l.type==='销售');
+            return orders.filter(o=>o.status==='已完成' && salesLogs.some(l=>l.refId===o.id)).filter(o=>{
+                const date=String(o.date||(o.time||'').slice(0,10)).slice(0,10);
+                const phone=db.getPhones().find(p=>p.id===o.phoneId);
+                const text=`${o.id} ${o.imei} ${o.model} ${phone?phone.brand+' '+phone.model:''} ${o.customer} ${o.payment} ${o.phone} ${o.note}`.toLowerCase();
+                return (!from||date>=from)&&(!to||date<=to)&&(!q||text.includes(q));
+            }).sort((a,b)=>String(b.time||b.date).localeCompare(String(a.time||a.date)));
+        }
+        function printSalesReport() {
+            const rows=getSalesReportRows(); if(!rows.length){showToast('当前筛选条件下没有销售记录可打印','warning');return;}
+            const layout=getSalesPrintLayout().filter(f=>f.enabled!==false);
+            if(!layout.length){showToast('请至少勾选一个打印字段','warning');return;}
+            const esc=escapeHtml;
+            const data=rows.map(o=>{
+                const phone=db.getPhones().find(p=>p.id===o.phoneId);
+                const vals={date:o.date||(o.time||'').slice(0,10),brandModel:phone?`${phone.brand} ${phone.model}`:(o.model||''),imei:o.imei||'',quantity:1,cost:formatMoney(o.cost),amount:formatMoney(o.amount),profit:formatMoney(o.profit),customer:o.customer||'散客',payment:o.payment||'未记录'};
+                return `<tr>${layout.map(f=>`<td>${esc(vals[f.key]??'')}</td>`).join('')}</tr>`;
+            }).join('');
+            const totalAmount=rows.reduce((s,o)=>s+Number(o.amount||0),0), totalProfit=rows.reduce((s,o)=>s+Number(o.profit||0),0);
+            const w=window.open('about:blank','_blank'); if(!w){showToast('无法创建打印页面，请检查浏览器弹出窗口设置后重试','warning');return;}
+            w.document.write(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>销售报表</title><style>
+                *{box-sizing:border-box}body{font-family:Arial,'Microsoft YaHei',sans-serif;color:#222;margin:0;padding:8mm}h2{text-align:center;font-size:17px;margin:0 0 5mm} .meta{font-size:10px;margin-bottom:3mm;color:#555;display:flex;justify-content:space-between}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9px}th,td{border:1px solid #555;padding:5px 2px;text-align:center;vertical-align:middle;overflow-wrap:anywhere;word-break:break-all;line-height:1.35}th{background:#eee;font-weight:700}tfoot td{font-weight:bold;background:#f5f5f5}.summary{font-size:10px;text-align:right;margin-top:4mm}@page{size:A4 portrait;margin:8mm}@media print{body{padding:0}}
+                </style></head><body><h2>销售报表</h2><div class="meta"><span>统计记录：${rows.length} 台</span><span>打印时间：${esc(getNowTimeStr())}</span></div><table><colgroup>${layout.map(()=>'<col>').join('')}</colgroup><thead><tr>${layout.map(f=>`<th>${esc(f.title||f.label)}</th>`).join('')}</tr></thead><tbody>${data}</tbody></table><div class="summary">销售总金额：${esc(formatMoney(totalAmount))}　利润总金额：${esc(formatMoney(totalProfit))}</div><script>window.onload=()=>setTimeout(()=>{window.focus();window.print();},300);<\/script></body></html>`);
+            w.document.close();
+        }
+
+        function renderFinance() {
+            const logs = db.getLogs();
+            const orders = db.getOrders();
+            const q = document.getElementById('fin-search').value.trim().toLowerCase();
+            const typeFilter = document.getElementById('fin-type-filter').value;
+            const dateFrom = document.getElementById('fin-date-from').value;
+            const dateTo = document.getElementById('fin-date-to').value;
+
+            const totalSales = logs.filter(l => l.type === '销售').reduce((s, l) => s + l.amount, 0) +
+                               logs.filter(l => l.type === '换货' && l.amount > 0).reduce((s, l) => s + l.amount, 0);
+            const totalRefund = Math.abs(logs.filter(l => l.type === '退货').reduce((s, l) => s + l.amount, 0)) +
+                                Math.abs(logs.filter(l => l.type === '换货' && l.amount < 0).reduce((s, l) => s + l.amount, 0));
+            const totalCost = orders.filter(o => o.status === '已完成').reduce((s, o) => s + o.cost, 0);
+            const netProfit = logs.filter(l => l.type !== '入库').reduce((s, l) => s + (l.profit || 0), 0);
+
+            document.getElementById('fin-total-sales').textContent = formatMoney(totalSales);
+            document.getElementById('fin-total-refund').textContent = formatMoney(totalRefund);
+            document.getElementById('fin-total-cost').textContent = formatMoney(totalCost);
+            document.getElementById('fin-net-profit').textContent = formatMoney(netProfit);
+
+            const filtered = [...logs].reverse().filter(l => {
+                const recordDate = String(l.date || (l.time || '').slice(0, 10)).slice(0, 10);
+                const matchType = !typeFilter || l.type === typeFilter;
+                const matchDateFrom = !dateFrom || (recordDate && recordDate >= dateFrom);
+                const matchDateTo = !dateTo || (recordDate && recordDate <= dateTo);
+                const linkedOrder = orders.find(o => o.id === l.refId);
+                const searchText = `${l.refId || ''} ${l.desc || ''} ${l.target || ''} ${l.note || ''} ${l.time || ''} ${l.amount ?? ''} ${l.type || ''} ${linkedOrder ? `${linkedOrder.imei || ''} ${linkedOrder.model || ''} ${linkedOrder.customer || ''} ${linkedOrder.phone || ''} ${linkedOrder.payment || ''}` : ''}`.toLowerCase();
+                const matchQ = !q || searchText.includes(q);
+                return matchType && matchDateFrom && matchDateTo && matchQ;
+            });
+            const countNode = document.getElementById('fin-result-count');
+            if (countNode) countNode.textContent = `共 ${filtered.length} 条记录`;
+
+            // 报表汇总仅统计当前筛选条件下的销售订单，避免把采购、退货等流水混入销售额。
+            const reportRows = getSalesReportRows();
+            const reportSalesTotal = reportRows.reduce((sum, order) => sum + Number(order.amount || 0), 0);
+            const reportProfitTotal = reportRows.reduce((sum, order) => sum + Number(order.profit || 0), 0);
+            const salesTotalNode = document.getElementById('fin-filtered-sales-total');
+            const profitTotalNode = document.getElementById('fin-filtered-profit-total');
+            if (salesTotalNode) salesTotalNode.textContent = formatMoney(reportSalesTotal);
+            if (profitTotalNode) profitTotalNode.textContent = formatMoney(reportProfitTotal);
+
+            const badgeMap = {
+                '销售': 'bg-blue-50 text-blue-700 border-blue-100',
+                '入库': 'bg-emerald-50 text-emerald-700 border-emerald-100',
+                '退货': 'bg-rose-50 text-rose-700 border-rose-100',
+                '换货': 'bg-purple-50 text-purple-700 border-purple-100'
+            };
+
+            document.getElementById('finance-table-body').innerHTML = filtered.map(l => `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="px-5 py-3.5 text-xs text-slate-500">${l.time}</td>
+                    <td class="px-5 py-3.5">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badgeMap[l.type] || 'bg-slate-100'}">${l.type}</span>
+                    </td>
+                    <td class="px-5 py-3.5 font-mono text-xs text-slate-600">${l.refId}</td>
+                    <td class="px-5 py-3.5 font-medium text-slate-800">${l.desc}</td>
+                    <td class="px-5 py-3.5 font-bold ${l.amount >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${l.amount >= 0 ? '+' : ''}${formatMoney(l.amount)}</td>
+                    <td class="px-5 py-3.5 font-medium ${l.profit > 0 ? 'text-emerald-600' : (l.profit < 0 ? 'text-rose-600' : 'text-slate-400')}">${l.profit ? (l.profit > 0 ? '+' : '') + formatMoney(l.profit) : '-'}</td>
+                    <td class="px-5 py-3.5 text-xs text-slate-600">${l.target} <span class="text-slate-400">${l.note ? '· ' + l.note : ''}</span></td>
+                </tr>
+            `).join('') || `<tr><td colspan="7" class="text-center py-8 text-slate-400 text-sm">没有匹配的流水记录</td></tr>`;
+        }
+
+        /* ==================== 8. 系统设置与备份 ==================== */
+        document.getElementById('password-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const oldPwd = document.getElementById('pwd-old').value;
+            const newPwd = document.getElementById('pwd-new').value;
+            const confPwd = document.getElementById('pwd-confirm').value;
+            const auth = db.getAuth();
+
+            if (oldPwd !== auth.password) {
+                showToast('原密码输入不正确', 'error');
+                return;
+            }
+            if (newPwd !== confPwd) {
+                showToast('两次输入的新密码不一致', 'error');
+                return;
+            }
+            auth.password = newPwd;
+            db.saveAuth(auth);
+            const users = db.getUsers();
+            const adminUser = users.find(user => user.role === 'admin');
+            if (adminUser) adminUser.password = newPwd;
+            db.saveUsers(users);
+            this.reset();
+            showToast('管理员密码修改成功！', 'success');
+        });
+
+        /* ==================== 用户管理与权限管理 ==================== */
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>\"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[ch]));
+        }
+
+        function renderUserManagement() {
+            if (!isAdmin()) return;
+            const users = db.getUsers();
+            const list = document.getElementById('user-management-list');
+            document.getElementById('user-count').textContent = `${users.length} 个账号`;
+            list.innerHTML = users.map(user => {
+                const isRoot = user.role === 'admin';
+                const perms = MODULE_PERMISSIONS.map(module => `
+                    <label class="flex items-center gap-2 text-xs text-slate-700">
+                        <input type="checkbox" data-permission="${module.id}" ${isRoot || (user.permissions || []).includes(module.id) ? 'checked' : ''} ${isRoot ? 'disabled' : ''} class="rounded">
+                        ${module.label}
+                    </label>`).join('');
+                return `<div class="border border-slate-200 rounded-xl p-4" data-user-card="${escapeHtml(user.username)}">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div><div class="font-semibold text-sm text-slate-900">${escapeHtml(user.username)} ${isRoot ? '<span class="ml-1 text-xs text-indigo-600">管理员</span>' : '<span class="ml-1 text-xs text-slate-500">子账号</span>'}</div><div class="text-xs ${user.active === false ? 'text-rose-600' : 'text-emerald-600'} mt-1">${user.active === false ? '已停用' : '正常使用'}</div></div>
+                        ${isRoot ? '<span class="text-xs text-slate-400">最高权限，不可删除或停用</span>' : `<label class="text-xs flex items-center gap-2"><input type="checkbox" data-user-active ${user.active !== false ? 'checked' : ''}>账号启用</label>`}
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">${perms}</div>
+                    ${isRoot ? '' : `<div class="flex flex-col sm:flex-row gap-2"><input type="password" data-reset-password minlength="6" placeholder="输入新密码以重置（至少6位）" class="flex-1 min-w-0 px-3 py-2 border border-slate-200 rounded-lg text-xs"><button type="button" data-save-user class="px-3 py-2 rounded-lg bg-blue-600 text-white text-xs font-medium">保存权限</button><button type="button" data-reset-user-password class="px-3 py-2 rounded-lg bg-slate-700 text-white text-xs font-medium">重置密码</button><button type="button" data-delete-user class="px-3 py-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-100 text-xs font-medium">删除账号</button></div>`}
+                </div>`;
+            }).join('') || '<p class="text-sm text-slate-400 text-center py-5">暂无账号</p>';
+        }
+
+        document.getElementById('create-user-form').addEventListener('submit', function(event) {
+            event.preventDefault();
+            if (!isAdmin()) return showToast('只有管理员可以创建子账号', 'error');
+            const username = document.getElementById('new-user-name').value.trim();
+            const password = document.getElementById('new-user-password').value;
+            const users = db.getUsers();
+            if (!/^[a-zA-Z0-9_\-\u4e00-\u9fa5]{3,24}$/.test(username)) return showToast('账号需为3-24位字母、数字、下划线、短横线或中文', 'error');
+            if (users.some(user => user.username.toLowerCase() === username.toLowerCase())) return showToast('该账号名称已存在', 'error');
+            if (password.length < 6) return showToast('初始密码至少需要6位', 'error');
+            const permissions = [...document.querySelectorAll('#new-user-permissions input:checked')].map(input => input.value);
+            users.push({ username, password, role: 'staff', active: true, permissions });
+            db.saveUsers(users);
+            this.reset();
+            renderUserManagement();
+            showToast(`子账号 ${username} 创建成功`, 'success');
+        });
+
+        document.getElementById('user-management-list').addEventListener('click', function(event) {
+            const button = event.target.closest('button');
+            if (!button || !isAdmin()) return;
+            const card = button.closest('[data-user-card]');
+            if (!card) return;
+            const username = card.dataset.userCard;
+            const users = db.getUsers();
+            const user = users.find(item => item.username === username);
+            if (!user || user.role === 'admin') return;
+            if (button.hasAttribute('data-save-user')) {
+                user.permissions = [...card.querySelectorAll('[data-permission]:checked')].map(input => input.dataset.permission);
+                user.active = !!card.querySelector('[data-user-active]')?.checked;
+                db.saveUsers(users);
+                renderUserManagement();
+                showToast('账号权限已保存', 'success');
+            } else if (button.hasAttribute('data-reset-user-password')) {
+                const newPassword = card.querySelector('[data-reset-password]').value;
+                if (newPassword.length < 6) return showToast('请输入至少6位的新密码', 'error');
+                user.password = newPassword;
+                db.saveUsers(users);
+                card.querySelector('[data-reset-password]').value = '';
+                showToast('子账号密码已重置', 'success');
+            } else if (button.hasAttribute('data-delete-user')) {
+                openConfirm('删除子账号', `确定删除子账号“${username}”吗？该账号将无法继续登录。`, () => {
+                    db.saveUsers(db.getUsers().filter(item => item.username !== username));
+                    renderUserManagement();
+                    showToast('子账号已删除', 'success');
+                });
+            }
+        });
+
+        function exportDataJSON() {
+            const payload = {
+                exportTime: getNowTimeStr(),
+                phones: db.getPhones(),
+                orders: db.getOrders(),
+                logs: db.getLogs()
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `手机店进销存备份_${getTodayStr(0)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('JSON 备份文件已开始下载', 'success');
+        }
+
+        function confirmResetData() {
+            openConfirm('重置演示数据', '确定要清空当前本地数据并恢复系统初始内置的演示数据吗？', () => {
+                const def = getDefaultData();
+                db.savePhones(def.phones);
+                db.saveOrders(def.orders);
+                db.saveLogs(def.logs);
+                renderDashboard();
+                showToast('已成功重置为初始演示数据！', 'success');
+            });
+        }
+
+        /* ==================== 初始化启动 ==================== */
+        window.addEventListener('DOMContentLoaded', () => {
+            initStorage();
+            mergeExistingPhonesIntoPurchaseCatalog();
+            renderPurchaseBrandSuggestions();
+            renderPurchaseModelSuggestions();
+            if (sessionStorage.getItem(STORAGE_KEYS.SESSION)) {
+                showApp();
+            }
+        });
+    </script>
+</body>
+</html>
