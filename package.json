@@ -34,7 +34,8 @@
       {
         "provider": "github",
         "owner": "qq414007181",
-        "repo": "Phone-Shop-Inventory"
+        "repo": "Phone-Shop-Inventory",
+        "releaseType": "release"
       }
     ],
     "win": {
