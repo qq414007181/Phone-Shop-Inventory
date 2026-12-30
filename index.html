@@ -235,6 +235,21 @@
         </div>
     </div>
 
+    <!-- POS 收银小票预览 -->
+    <div id="pos-receipt-preview-modal" class="fixed inset-0 z-[97] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md h-[92vh] flex flex-col overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
+                <h3 class="font-semibold text-slate-800"><i class="fa-solid fa-receipt mr-2 text-emerald-600"></i>POS 收银小票预览</h3>
+                <span class="text-xs text-slate-400">80mm 小票</span>
+            </div>
+            <iframe id="pos-receipt-frame" title="POS 收银小票预览" class="flex-1 w-full bg-slate-100"></iframe>
+            <div class="flex items-center justify-end gap-3 px-5 py-3.5 border-t border-slate-200 bg-slate-50">
+                <button type="button" onclick="closePosReceiptPreview()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium">关闭</button>
+                <button type="button" onclick="confirmPrintPosReceipt()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium"><i class="fa-solid fa-print mr-1.5"></i>确认打印小票</button>
+            </div>
+        </div>
+    </div>
+
     <div id="sales-report-preview-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl h-[92vh] flex flex-col overflow-hidden">
             <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
@@ -281,7 +296,10 @@
                     <i class="fa-solid fa-truck-ramp-box w-5 text-center"></i> 采购入库
                 </button>
                 <button onclick="switchPage('sale')" data-page="sale" class="sidebar-link w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-800 hover:text-white">
-                    <i class="fa-solid fa-cash-register w-5 text-center"></i> 销售开单
+                    <i class="fa-solid fa-cart-shopping w-5 text-center"></i> 销售开单
+                </button>
+                <button onclick="switchPage('pos')" data-page="pos" class="sidebar-link w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-800 hover:text-white">
+                    <i class="fa-solid fa-cash-register w-5 text-center"></i> POS收银
                 </button>
                 <button onclick="switchPage('return')" data-page="return" class="sidebar-link w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-800 hover:text-white">
                     <i class="fa-solid fa-rotate-left w-5 text-center"></i> 销售退货
@@ -348,11 +366,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.17</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.18</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">首页菜单固定与布局精简</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">POS 收银上线</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -818,6 +836,104 @@
                                 </button>
                             </div>
                         </form>
+                    </div>
+                </section>
+
+                <!-- 4.5 POS 收银 -->
+                <section id="page-pos" class="page-section hidden fade-in">
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-5 items-start">
+                        <div class="xl:col-span-2 bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+                            <div class="px-6 py-5 border-b border-slate-100 bg-gradient-to-r from-emerald-600 to-teal-600 text-white">
+                                <div class="flex flex-wrap items-center justify-between gap-3">
+                                    <div>
+                                        <h3 class="text-lg font-bold"><i class="fa-solid fa-cash-register mr-2"></i>POS 收银台</h3>
+                                        <p class="text-xs text-emerald-50 mt-1">扫码 IMEI 或搜索品牌型号，连续添加多台手机统一收款。</p>
+                                    </div>
+                                    <div class="text-xs bg-white/15 border border-white/20 rounded-full px-3 py-1.5">F2 扫码搜索 · F9 确认收款</div>
+                                </div>
+                                <div class="relative mt-5">
+                                    <i class="fa-solid fa-barcode absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                    <input type="text" id="pos-search" autocomplete="off" oninput="searchPosPhones()" placeholder="扫描 IMEI，或输入品牌 / 型号 / IMEI 后按回车添加"
+                                        class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-white text-slate-900 text-base font-mono shadow-inner focus:outline-none focus:ring-4 focus:ring-emerald-300/60">
+                                </div>
+                                <div id="pos-search-results" class="hidden mt-3 max-h-64 overflow-y-auto rounded-2xl bg-white text-slate-800 shadow-lg"></div>
+                            </div>
+                            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+                                <div>
+                                    <h4 class="font-bold text-slate-900">本单商品</h4>
+                                    <p class="text-xs text-slate-500 mt-0.5">每台手机按 IMEI 单独结算，可修改单台成交价。</p>
+                                </div>
+                                <button type="button" onclick="clearPosCart()" class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-sm font-medium"><i class="fa-solid fa-trash-can mr-1.5"></i>清空本单</button>
+                            </div>
+                            <div id="pos-cart-list" class="divide-y divide-slate-100 min-h-[260px]"></div>
+                            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 p-5 bg-slate-50 border-t border-slate-100 text-sm">
+                                <div><span class="block text-xs text-slate-500">商品数量</span><strong id="pos-cart-count" class="text-slate-900 text-lg">0 台</strong></div>
+                                <div><span class="block text-xs text-slate-500">进货成本</span><strong id="pos-cart-cost" class="text-slate-900 text-lg">¥0.00</strong></div>
+                                <div><span class="block text-xs text-slate-500">成交合计</span><strong id="pos-cart-subtotal" class="text-slate-900 text-lg">¥0.00</strong></div>
+                                <div><span class="block text-xs text-slate-500">预计毛利</span><strong id="pos-cart-profit" class="text-emerald-700 text-lg">¥0.00</strong></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden xl:sticky xl:top-0">
+                            <div class="px-6 py-5 border-b border-slate-100 bg-slate-50/80">
+                                <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-wallet text-emerald-600 mr-2"></i>结算收款</h3>
+                                <p class="text-xs text-slate-500 mt-1">结算后自动扣减库存，并同步销售订单与财务流水。</p>
+                            </div>
+                            <div class="p-6 space-y-5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">客户姓名（选填）</label>
+                                        <input type="text" id="pos-customer" placeholder="如：张先生" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">联系电话（选填）</label>
+                                        <input type="tel" id="pos-phone-num" placeholder="如：13800138000" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    </div>
+                                </div>
+                                <div class="space-y-3 rounded-2xl bg-slate-50 border border-slate-100 p-4">
+                                    <div class="flex items-center justify-between text-sm"><span class="text-slate-500">成交合计</span><strong id="pos-subtotal" class="text-slate-900">¥0.00</strong></div>
+                                    <div class="flex items-center justify-between gap-3 text-sm">
+                                        <label for="pos-discount" class="text-slate-500">整单优惠</label>
+                                        <div class="flex items-center gap-1"><span class="text-slate-400">- ¥</span><input type="number" id="pos-discount" min="0" step="0.01" value="0" oninput="updatePosSummary()" class="w-28 px-3 py-2 bg-white border border-slate-200 rounded-lg text-right font-semibold text-rose-600 focus:outline-none focus:ring-2 focus:ring-emerald-500"></div>
+                                    </div>
+                                    <div class="border-t border-dashed border-slate-200 pt-3 flex items-end justify-between">
+                                        <span class="text-sm font-semibold text-slate-700">应收金额</span>
+                                        <strong id="pos-payable" class="text-3xl font-black text-emerald-700">¥0.00</strong>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-2">支付方式</label>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <button type="button" data-pos-payment="微信支付" onclick="setPosPayment('微信支付')" class="pos-payment-btn px-4 py-3 rounded-2xl border text-sm font-semibold transition"><i class="fa-brands fa-weixin mr-1.5"></i>微信支付</button>
+                                        <button type="button" data-pos-payment="支付宝" onclick="setPosPayment('支付宝')" class="pos-payment-btn px-4 py-3 rounded-2xl border text-sm font-semibold transition"><i class="fa-brands fa-alipay mr-1.5"></i>支付宝</button>
+                                        <button type="button" data-pos-payment="现金" onclick="setPosPayment('现金')" class="pos-payment-btn px-4 py-3 rounded-2xl border text-sm font-semibold transition"><i class="fa-solid fa-money-bill-wave mr-1.5"></i>现金</button>
+                                        <button type="button" data-pos-payment="银行卡刷卡" onclick="setPosPayment('银行卡刷卡')" class="pos-payment-btn px-4 py-3 rounded-2xl border text-sm font-semibold transition"><i class="fa-solid fa-credit-card mr-1.5"></i>银行卡</button>
+                                    </div>
+                                </div>
+                                <div id="pos-cash-panel" class="hidden rounded-2xl bg-amber-50 border border-amber-100 p-4 space-y-3">
+                                    <div class="flex items-center justify-between gap-3">
+                                        <label for="pos-received" class="text-sm font-semibold text-amber-900">现金实收</label>
+                                        <div class="flex items-center gap-1"><span class="text-amber-700">¥</span><input type="number" id="pos-received" min="0" step="0.01" value="0" oninput="updatePosSummary()" class="w-32 px-3 py-2.5 bg-white border border-amber-200 rounded-xl text-right text-lg font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400"></div>
+                                    </div>
+                                    <div class="grid grid-cols-4 gap-2">
+                                        <button type="button" onclick="setPosReceivedExact()" class="py-2 rounded-lg bg-white border border-amber-200 text-amber-800 text-xs font-semibold">正好</button>
+                                        <button type="button" onclick="addPosReceived(100)" class="py-2 rounded-lg bg-white border border-amber-200 text-amber-800 text-xs font-semibold">+100</button>
+                                        <button type="button" onclick="addPosReceived(500)" class="py-2 rounded-lg bg-white border border-amber-200 text-amber-800 text-xs font-semibold">+500</button>
+                                        <button type="button" onclick="addPosReceived(1000)" class="py-2 rounded-lg bg-white border border-amber-200 text-amber-800 text-xs font-semibold">+1000</button>
+                                    </div>
+                                    <div class="flex items-center justify-between"><span class="text-sm text-amber-800">找零</span><strong id="pos-change" class="text-2xl font-black text-amber-700">¥0.00</strong></div>
+                                    <p id="pos-payment-warning" class="hidden text-xs font-medium text-rose-600"></p>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">订单备注（选填）</label>
+                                    <input type="text" id="pos-note" placeholder="如：赠送钢化膜、透明保护壳" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                </div>
+                                <button type="button" id="pos-checkout" onclick="checkoutPos()" class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-base font-bold shadow-lg shadow-emerald-600/20 transition">
+                                    <i class="fa-solid fa-cash-register mr-2"></i>确认收款 <span class="text-emerald-100 text-xs font-medium">F9</span>
+                                </button>
+                                <p class="text-[11px] text-slate-400 leading-relaxed">整单优惠会按成交金额比例分摊到每台手机，销售报表、毛利、退货和换货金额保持一致。</p>
+                            </div>
+                        </div>
                     </div>
                 </section>
 
@@ -1453,7 +1569,7 @@
             const user = getCurrentUser();
             if (!user) return false;
             if (user.role === 'admin') return true;
-            const permissionId = pageId === 'batch-price' ? 'inventory' : pageId;
+            const permissionId = pageId === 'batch-price' ? 'inventory' : pageId === 'pos' ? 'sale' : pageId;
             return (user.permissions || []).includes(permissionId);
         }
 
@@ -1617,7 +1733,7 @@
             applyUserAccess();
             const d = new Date();
             document.getElementById('current-date').textContent = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
-            const firstAllowed = ['dashboard', 'inventory', 'purchase', 'sale', 'return', 'exchange', 'finance'].find(hasPagePermission) || (isAdmin() ? 'settings' : null);
+            const firstAllowed = ['dashboard', 'inventory', 'purchase', 'sale', 'pos', 'return', 'exchange', 'finance'].find(hasPagePermission) || (isAdmin() ? 'settings' : null);
             if (firstAllowed) switchPage(firstAllowed);
             else showToast('当前账号尚未分配任何功能权限，请联系管理员', 'warning');
         }
@@ -1629,6 +1745,7 @@
             'batch-price': '库存批量调价',
             purchase: '采购入库',
             sale: '销售开单',
+            pos: 'POS 收银',
             return: '销售退货',
             exchange: '销售换货',
             finance: '财务流水报表',
@@ -1661,6 +1778,7 @@
             if (pageId === 'inventory') { updateBrandFilterOptions(); renderInventory(); }
             if (pageId === 'batch-price') renderBatchPriceOptions();
             if (pageId === 'sale') renderSaleFormOptions();
+            if (pageId === 'pos') renderPosPage();
             if (pageId === 'return') renderReturnFormOptions();
             if (pageId === 'exchange') renderExchangeFormOptions();
             if (pageId === 'finance') renderFinance();
@@ -1675,6 +1793,17 @@
         /* ==================== 首页系统公告与操作演示 ==================== */
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
+            {
+                version: '1.0.18',
+                date: '2026-12-31',
+                title: 'POS 收银上线',
+                items: [
+                    '左侧菜单新增「POS 收银」，支持扫码 IMEI 或搜索品牌型号连续添加多台手机。',
+                    'POS 支持整单优惠、微信/支付宝/现金/银行卡支付、现金实收与自动找零。',
+                    'POS 结算自动扣减库存，并同步生成销售订单和财务流水；权限沿用销售开单权限。',
+                    '收款成功后可预览并手动打印 80mm 收银小票。'
+                ]
+            },
             {
                 version: '1.0.17',
                 date: '2026-12-31',
@@ -1743,9 +1872,9 @@
                 note: '批量调价只处理符合条件的在库机器；提交前请核对范围，避免把不同规格一起改错。'
             },
             {
-                icon: 'fa-cash-register', title: '销售开单与报表打印', page: 'sale', pageLabel: '去销售开单',
-                summary: '选择在库机器、填写实收金额后完成销售，库存状态会自动更新。',
-                details: ['进入「销售开单」，输入或扫描要出售机器的 IMEI。', '核对品牌、型号和串号，填写每台实收金额。', '填写客户信息后确认开单，并按需要打印销售凭证。', '销售报表可在财务页面调整列宽和总宽度，先预览再手动确认打印。'],
+                icon: 'fa-cash-register', title: 'POS 收银、销售开单与报表打印', page: 'pos', pageLabel: '去 POS 收银',
+                summary: '柜台收款优先使用 POS 收银；选择在库机器并确认金额后，库存状态会自动更新。',
+                details: ['进入「POS 收银」，扫描 IMEI 或搜索品牌型号连续添加手机。', '核对每台成交价，填写整单优惠并选择支付方式。', '现金收款输入实收金额，系统自动计算找零；确认收款后可打印 80mm 小票。', '销售报表可在财务页面调整列宽和总宽度，先预览再手动确认打印。'],
                 note: '开单前请再次核对 IMEI 与实物一致；已售机器不能重复加入销售单。'
             },
             {
@@ -2683,57 +2812,396 @@
 
         function updateSaleProfitPreview() { updateSaleCartSummary(); }
 
-        document.getElementById('sale-form').addEventListener('submit', function(e) {
-            e.preventDefault();
-            if (!saleCart.length) { showToast('请至少添加一台在库手机', 'error'); return; }
+        function completePhoneSale({ cart, customer = '', phoneNum = '', payment, note = '', source = '销售开单', discount = 0, received = null, change = 0 }) {
+            if (!Array.isArray(cart) || !cart.length) throw new Error('请至少添加一台在库手机');
             const phones = db.getPhones();
-            const selected = saleCart.map(item => ({ item, index: phones.findIndex(p => p.id === item.id && p.status === '在库') }));
-            if (selected.some(x => x.index === -1)) { showToast('本单有手机已不在库存中，请刷新后重新选择', 'error'); return; }
-            if (saleCart.some(item => !Number.isFinite(Number(item.amount)) || Number(item.amount) < 0)) { showToast('请检查每台手机的实收金额', 'error'); return; }
+            const selected = cart.map(item => ({ item, index: phones.findIndex(p => p.id === item.id && p.status === '在库') }));
+            if (selected.some(x => x.index === -1)) throw new Error('本单有手机已不在库存中，请刷新后重新选择');
+            if (new Set(cart.map(item => item.id)).size !== cart.length) throw new Error('本单存在重复手机，请移除后重试');
+            if (cart.some(item => !Number.isFinite(Number(item.amount)) || Number(item.amount) < 0)) throw new Error('请检查每台手机的实收金额');
 
-            const customer = document.getElementById('sale-customer').value.trim();
-            const phoneNum = document.getElementById('sale-phone-num').value.trim();
-            const payment = document.getElementById('sale-payment').value;
-            const note = document.getElementById('sale-note').value.trim();
+            const toCents = value => Math.round(Number(value || 0) * 100);
+            const fromCents = value => value / 100;
+            const itemCents = cart.map(item => toCents(item.amount));
+            const subtotalCents = itemCents.reduce((sum, value) => sum + value, 0);
+            const discountCents = toCents(discount);
+            if (!Number.isFinite(discountCents) || discountCents < 0) throw new Error('整单优惠不能小于 0');
+            if (discountCents > subtotalCents) throw new Error('整单优惠不能大于成交合计');
+
+            const allocatedDiscountCents = itemCents.map(value => subtotalCents ? Math.floor(discountCents * value / subtotalCents) : 0);
+            let remainder = discountCents - allocatedDiscountCents.reduce((sum, value) => sum + value, 0);
+            const allocationOrder = itemCents
+                .map((value, index) => ({ index, fraction: subtotalCents ? (discountCents * value / subtotalCents) % 1 : 0 }))
+                .sort((a, b) => b.fraction - a.fraction);
+            for (const entry of allocationOrder) {
+                if (remainder <= 0) break;
+                if (allocatedDiscountCents[entry.index] < itemCents[entry.index]) {
+                    allocatedDiscountCents[entry.index] += 1;
+                    remainder -= 1;
+                }
+            }
+
             const nowTime = getNowTimeStr();
             const today = getTodayStr(0);
             const orders = db.getOrders();
             const logs = db.getLogs();
             const batchId = 'SO' + Date.now().toString().slice(-8);
-            let totalAmount = 0;
-            let totalProfit = 0;
+            const totalCents = subtotalCents - discountCents;
+            const createdOrders = [];
+            let totalProfitCents = 0;
 
             selected.forEach(({ item, index }, i) => {
                 const p = phones[index];
-                const amount = Number(item.amount || 0);
-                const profit = amount - Number(p.cost || 0);
+                const originalAmount = fromCents(itemCents[i]);
+                const itemDiscount = fromCents(allocatedDiscountCents[i]);
+                const amount = fromCents(itemCents[i] - allocatedDiscountCents[i]);
+                const profit = fromCents(toCents(amount) - toCents(p.cost));
                 p.status = '已售';
                 const orderId = `${batchId}-${i + 1}`;
-                orders.unshift({
+                const order = {
                     id: orderId, batchId, phoneId: p.id, imei: p.imei,
                     model: `${p.brand} ${p.model} (${p.storage} ${p.color})`,
                     customer, phone: phoneNum, cost: p.cost, amount, profit, payment,
                     status: '已完成', date: today, time: nowTime, note,
-                    batchCount: selected.length, batchTotal: selected.reduce((sum, x) => sum + Number(x.item.amount || 0), 0)
-                });
+                    source, originalAmount, discount: itemDiscount,
+                    batchCount: selected.length,
+                    batchSubtotal: fromCents(subtotalCents),
+                    batchDiscount: fromCents(discountCents),
+                    batchTotal: fromCents(totalCents),
+                    received, change
+                };
+                orders.unshift(order);
+                createdOrders.push(order);
                 logs.push({
                     id: 'L' + (Date.now() + i).toString().slice(-8), type: '销售', refId: orderId,
                     desc: `${p.brand} ${p.model} (${p.imei})`, amount, profit,
                     target: [customer, phoneNum].filter(Boolean).join(' / ') || '散客',
-                    date: today, time: nowTime, note: note || `${payment}（批次${batchId}）`
+                    date: today, time: nowTime,
+                    note: [source, payment, discountCents ? `整单优惠${formatMoney(fromCents(discountCents))}` : '', note].filter(Boolean).join(' · ')
                 });
-                totalAmount += amount;
-                totalProfit += profit;
+                totalProfitCents += toCents(profit);
             });
 
             db.savePhones(phones);
             db.saveOrders(orders);
             db.saveLogs(logs);
-            this.reset();
-            saleCart = [];
-            renderSaleFormOptions();
-            document.getElementById('sale-search-results').classList.add('hidden');
-            showToast(`批量开单成功！${selected.length} 台手机一次收款 ${formatMoney(totalAmount)}，毛利 ${formatMoney(totalProfit)}`, 'success');
+            return {
+                batchId,
+                count: selected.length,
+                subtotal: fromCents(subtotalCents),
+                discount: fromCents(discountCents),
+                total: fromCents(totalCents),
+                profit: fromCents(totalProfitCents),
+                orders: createdOrders,
+                customer, phone: phoneNum, payment, note, source,
+                received, change, time: nowTime
+            };
+        }
+
+        document.getElementById('sale-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            try {
+                const result = completePhoneSale({
+                    cart: saleCart,
+                    customer: document.getElementById('sale-customer').value.trim(),
+                    phoneNum: document.getElementById('sale-phone-num').value.trim(),
+                    payment: document.getElementById('sale-payment').value,
+                    note: document.getElementById('sale-note').value.trim(),
+                    source: '销售开单'
+                });
+                this.reset();
+                saleCart = [];
+                renderSaleFormOptions();
+                document.getElementById('sale-search-results').classList.add('hidden');
+                showToast(`批量开单成功！${result.count} 台手机一次收款 ${formatMoney(result.total)}，毛利 ${formatMoney(result.profit)}`, 'success');
+            } catch (error) {
+                showToast(error.message || '销售开单失败', 'error');
+            }
+        });
+
+        /* ==================== 4.5 POS 收银 ==================== */
+        let posCart = [];
+        let posSearchMatches = [];
+        let posSearchActiveIndex = 0;
+        let posPayment = '微信支付';
+        let lastPosReceipt = null;
+
+        function renderPosPage() {
+            renderPosCart();
+            setPosPayment(posPayment);
+            setTimeout(() => document.getElementById('pos-search')?.focus(), 0);
+        }
+        function searchPosPhones() {
+            const input = document.getElementById('pos-search');
+            const box = document.getElementById('pos-search-results');
+            const q = input.value.trim().toLowerCase();
+            if (!q) {
+                posSearchMatches = [];
+                posSearchActiveIndex = 0;
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
+            }
+            const inCart = new Set(posCart.map(item => item.id));
+            posSearchMatches = db.getPhones().filter(p => p.status === '在库' && !inCart.has(p.id) &&
+                `${p.imei} ${p.brand} ${p.model} ${p.storage} ${p.color}`.toLowerCase().includes(q)).slice(0, 30);
+            posSearchActiveIndex = 0;
+            renderPosSearchResults();
+        }
+        function renderPosSearchResults() {
+            const box = document.getElementById('pos-search-results');
+            box.innerHTML = posSearchMatches.length ? posSearchMatches.map((p, index) => `
+                <button type="button" onclick="selectPosPhone('${String(p.id).replace(/'/g, "\'")}')" class="w-full text-left px-4 py-3 border-b border-slate-100 last:border-0 ${index === posSearchActiveIndex ? 'bg-emerald-50' : 'hover:bg-emerald-50'}">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="font-semibold text-sm text-slate-800 truncate">${escapeSaleText(p.brand)} ${escapeSaleText(p.model)} · ${escapeSaleText(p.storage)} ${escapeSaleText(p.color)}</div>
+                            <div class="text-xs text-slate-500 font-mono mt-0.5">IMEI：${escapeSaleText(p.imei)}</div>
+                        </div>
+                        <div class="text-right shrink-0"><div class="font-bold text-emerald-700">${formatMoney(p.price)}</div><div class="text-[11px] text-slate-400">${index === posSearchActiveIndex ? '按回车添加' : '点击添加'}</div></div>
+                    </div>
+                </button>`).join('') : '<div class="px-4 py-5 text-sm text-slate-400 text-center">没有找到可添加的在库手机</div>';
+            box.classList.remove('hidden');
+        }
+        function selectPosPhone(id) {
+            const added = addPosPhoneToCart(id);
+            document.getElementById('pos-search-results').classList.add('hidden');
+            posSearchMatches = [];
+            posSearchActiveIndex = 0;
+            document.getElementById('pos-search').value = '';
+            document.getElementById('pos-search').focus();
+            return added;
+        }
+        document.getElementById('pos-search').addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                if (!posSearchMatches.length) return;
+                e.preventDefault();
+                const delta = e.key === 'ArrowDown' ? 1 : -1;
+                posSearchActiveIndex = (posSearchActiveIndex + delta + posSearchMatches.length) % posSearchMatches.length;
+                renderPosSearchResults();
+                return;
+            }
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const q = this.value.trim();
+            if (!q) return;
+            const exact = db.getPhones().find(p => p.status === '在库' && String(p.imei) === q);
+            if (exact) return selectPosPhone(exact.id);
+            if (!posSearchMatches.length) searchPosPhones();
+            const chosen = posSearchMatches[posSearchActiveIndex] || posSearchMatches[0];
+            if (chosen) selectPosPhone(chosen.id);
+            else showToast('没有找到可添加的在库手机', 'warning');
+        });
+        function addPosPhoneToCart(id) {
+            if (posCart.some(item => item.id === id)) { showToast('这台手机已经在本单中', 'warning'); return false; }
+            const p = db.getPhones().find(x => x.id === id && x.status === '在库');
+            if (!p) { showToast('手机不存在或已不在库存中', 'error'); return false; }
+            posCart.push({ id: p.id, amount: Number(p.price || 0) });
+            renderPosCart();
+            showToast(`已添加 ${p.brand} ${p.model}，可继续扫码下一台`, 'success');
+            return true;
+        }
+        function removePosCartItem(id) {
+            posCart = posCart.filter(item => item.id !== id);
+            renderPosCart();
+            document.getElementById('pos-search').focus();
+        }
+        function updatePosCartAmount(id, value) {
+            const item = posCart.find(x => x.id === id);
+            if (!item) return;
+            item.amount = value === '' ? 0 : Math.max(0, Number(value) || 0);
+            updatePosSummary();
+        }
+        function clearPosCart() {
+            if (!posCart.length) return;
+            openConfirm('清空 POS 本单', '确定要移除本单全部手机吗？库存和订单不会受影响。', () => {
+                posCart = [];
+                renderPosCart();
+                document.getElementById('pos-search').focus();
+            });
+        }
+        function renderPosCart() {
+            const box = document.getElementById('pos-cart-list');
+            if (!box) return;
+            if (!posCart.length) {
+                box.innerHTML = `<div class="px-6 py-16 text-center">
+                    <div class="w-16 h-16 mx-auto rounded-3xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-3xl"><i class="fa-solid fa-barcode"></i></div>
+                    <div class="font-semibold text-slate-700 mt-4">等待扫码添加手机</div>
+                    <div class="text-xs text-slate-400 mt-1">扫描 IMEI 后按回车，或搜索品牌型号点击添加。</div>
+                </div>`;
+            } else {
+                const phones = db.getPhones();
+                box.innerHTML = posCart.map((item, index) => {
+                    const p = phones.find(x => x.id === item.id);
+                    if (!p) return '';
+                    return `<div class="px-6 py-4 flex flex-col lg:flex-row lg:items-center gap-3 hover:bg-slate-50/80">
+                        <div class="w-8 h-8 shrink-0 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center">${index + 1}</div>
+                        <div class="min-w-0 flex-1">
+                            <div class="font-semibold text-slate-900 truncate">${escapeSaleText(p.brand)} ${escapeSaleText(p.model)} · ${escapeSaleText(p.storage)} ${escapeSaleText(p.color)}</div>
+                            <div class="text-xs text-slate-500 font-mono mt-1">IMEI：${escapeSaleText(p.imei)}　零售价：${formatMoney(p.price)}</div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <label class="text-xs text-slate-500">成交价 ¥</label>
+                            <input type="number" min="0" step="0.01" value="${Number(item.amount).toFixed(2)}" onchange="updatePosCartAmount('${String(item.id).replace(/'/g, "\'")}', this.value)" oninput="updatePosCartAmount('${String(item.id).replace(/'/g, "\'")}', this.value)" class="w-32 px-3 py-2.5 border border-slate-200 rounded-xl text-right font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <button type="button" onclick="removePosCartItem('${String(item.id).replace(/'/g, "\'")}')" class="w-10 h-10 rounded-xl text-rose-600 hover:bg-rose-50" title="移除"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+            updatePosSummary();
+        }
+        function getPosTotals() {
+            const phones = db.getPhones();
+            const selected = posCart.map(item => ({ item, phone: phones.find(p => p.id === item.id) })).filter(x => x.phone);
+            const subtotalCents = selected.reduce((sum, x) => sum + Math.round(Number(x.item.amount || 0) * 100), 0);
+            const costCents = selected.reduce((sum, x) => sum + Math.round(Number(x.phone.cost || 0) * 100), 0);
+            const discountInput = document.getElementById('pos-discount');
+            const discountCents = Math.round(Math.max(0, Number(discountInput?.value || 0)) * 100);
+            const payableCents = Math.max(0, subtotalCents - discountCents);
+            const receivedCents = Math.round(Math.max(0, Number(document.getElementById('pos-received')?.value || 0)) * 100);
+            return {
+                count: selected.length,
+                subtotal: subtotalCents / 100,
+                cost: costCents / 100,
+                discount: discountCents / 100,
+                payable: payableCents / 100,
+                profit: (payableCents - costCents) / 100,
+                received: receivedCents / 100,
+                change: Math.max(0, receivedCents - payableCents) / 100,
+                discountTooLarge: discountCents > subtotalCents,
+                cashInsufficient: posPayment === '现金' && receivedCents < payableCents
+            };
+        }
+        function updatePosSummary() {
+            const totals = getPosTotals();
+            const setText = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+            setText('pos-cart-count', `${totals.count} 台`);
+            setText('pos-cart-cost', formatMoney(totals.cost));
+            setText('pos-cart-subtotal', formatMoney(totals.subtotal));
+            const profitEl = document.getElementById('pos-cart-profit');
+            if (profitEl) {
+                profitEl.textContent = formatMoney(totals.profit);
+                profitEl.className = totals.profit >= 0 ? 'text-emerald-700 text-lg' : 'text-rose-700 text-lg';
+            }
+            setText('pos-subtotal', formatMoney(totals.subtotal));
+            setText('pos-payable', formatMoney(totals.payable));
+            setText('pos-change', formatMoney(totals.change));
+            const warning = document.getElementById('pos-payment-warning');
+            if (warning) {
+                const message = totals.discountTooLarge ? '整单优惠不能大于成交合计。' : totals.cashInsufficient ? `现金实收不足，还差 ${formatMoney(totals.payable - totals.received)}。` : '';
+                warning.textContent = message;
+                warning.classList.toggle('hidden', !message);
+            }
+            const checkout = document.getElementById('pos-checkout');
+            if (checkout) checkout.disabled = !totals.count || totals.discountTooLarge || totals.cashInsufficient;
+            return totals;
+        }
+        function setPosPayment(payment) {
+            posPayment = payment;
+            document.querySelectorAll('[data-pos-payment]').forEach(button => {
+                const active = button.dataset.posPayment === payment;
+                button.className = `pos-payment-btn px-4 py-3 rounded-2xl border text-sm font-semibold transition ${active ? 'bg-emerald-600 border-emerald-600 text-white shadow-md shadow-emerald-600/20' : 'bg-white border-slate-200 text-slate-600 hover:border-emerald-300 hover:text-emerald-700'}`;
+            });
+            document.getElementById('pos-cash-panel')?.classList.toggle('hidden', payment !== '现金');
+            updatePosSummary();
+        }
+        function setPosReceivedExact() {
+            document.getElementById('pos-received').value = getPosTotals().payable.toFixed(2);
+            updatePosSummary();
+        }
+        function addPosReceived(amount) {
+            const input = document.getElementById('pos-received');
+            input.value = (Math.max(0, Number(input.value || 0)) + amount).toFixed(2);
+            updatePosSummary();
+        }
+        function checkoutPos() {
+            if (!hasPagePermission('pos')) return showToast('当前账号没有 POS 收银权限，请联系管理员', 'error');
+            const totals = updatePosSummary();
+            if (!totals.count) return showToast('请先扫码添加手机', 'error');
+            if (totals.discountTooLarge) return showToast('整单优惠不能大于成交合计', 'error');
+            if (totals.cashInsufficient) return showToast('现金实收不足，请补足后再收款', 'error');
+            try {
+                const result = completePhoneSale({
+                    cart: posCart,
+                    customer: document.getElementById('pos-customer').value.trim(),
+                    phoneNum: document.getElementById('pos-phone-num').value.trim(),
+                    payment: posPayment,
+                    note: document.getElementById('pos-note').value.trim(),
+                    source: 'POS收银',
+                    discount: totals.discount,
+                    received: posPayment === '现金' ? totals.received : totals.payable,
+                    change: posPayment === '现金' ? totals.change : 0
+                });
+                lastPosReceipt = { ...result, cashier: getCurrentUser()?.username || '' };
+                posCart = [];
+                ['pos-customer', 'pos-phone-num', 'pos-note', 'pos-search'].forEach(id => document.getElementById(id).value = '');
+                document.getElementById('pos-discount').value = '0';
+                document.getElementById('pos-received').value = '0';
+                document.getElementById('pos-search-results').classList.add('hidden');
+                renderPosCart();
+                showPosReceiptPreview();
+                showToast(`POS 收款成功！${result.count} 台手机应收 ${formatMoney(result.total)}${result.change ? `，找零 ${formatMoney(result.change)}` : ''}`, 'success');
+            } catch (error) {
+                showToast(error.message || 'POS 收款失败', 'error');
+            }
+        }
+        function buildPosReceiptHtml(receipt) {
+            const rows = receipt.orders.map((order, index) => `
+                <div class="item">
+                    <div class="row"><span>${index + 1}. ${escapeSaleText(order.model)}</span><strong>${formatMoney(order.amount)}</strong></div>
+                    <div class="muted">IMEI：${escapeSaleText(order.imei)}</div>
+                    ${order.discount ? `<div class="row muted"><span>成交价 ${formatMoney(order.originalAmount)}</span><span>优惠 -${formatMoney(order.discount)}</span></div>` : ''}
+                </div>`).join('');
+            return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>POS 收银小票</title>
+            <style>*{box-sizing:border-box}body{font-family:Arial,'Microsoft YaHei',sans-serif;color:#111;margin:0;background:#f1f5f9}.receipt{width:72mm;margin:0 auto;background:#fff;padding:5mm 4mm}h1{font-size:18px;text-align:center;margin:0}.sub{text-align:center;color:#555;font-size:11px;margin:4px 0 10px}.line{border-top:1px dashed #999;margin:9px 0}.row{display:flex;justify-content:space-between;gap:8px;font-size:12px;line-height:1.55}.muted{color:#666;font-size:11px;line-height:1.5}.item{padding:6px 0;border-bottom:1px dotted #ddd}.total{font-size:17px;font-weight:800}.thanks{text-align:center;font-size:12px;margin-top:12px}@media print{body{background:#fff}.receipt{width:72mm;margin:0}@page{size:80mm auto;margin:0}}</style></head>
+            <body><div class="receipt">
+                <h1>智联手机店</h1><div class="sub">POS 收银小票</div>
+                <div class="row"><span>订单批次</span><span>${escapeSaleText(receipt.batchId)}</span></div>
+                <div class="row"><span>收款时间</span><span>${escapeSaleText(receipt.time)}</span></div>
+                <div class="row"><span>收银员</span><span>${escapeSaleText(receipt.cashier || '-')}</span></div>
+                <div class="row"><span>客户</span><span>${escapeSaleText([receipt.customer, receipt.phone].filter(Boolean).join(' / ') || '散客')}</span></div>
+                <div class="line"></div>${rows}<div class="line"></div>
+                <div class="row"><span>商品数量</span><span>${receipt.count} 台</span></div>
+                <div class="row"><span>成交合计</span><span>${formatMoney(receipt.subtotal)}</span></div>
+                <div class="row"><span>整单优惠</span><span>-${formatMoney(receipt.discount)}</span></div>
+                <div class="row total"><span>应收金额</span><span>${formatMoney(receipt.total)}</span></div>
+                <div class="row"><span>支付方式</span><span>${escapeSaleText(receipt.payment)}</span></div>
+                <div class="row"><span>实收金额</span><span>${formatMoney(receipt.received)}</span></div>
+                <div class="row"><span>找零</span><span>${formatMoney(receipt.change)}</span></div>
+                ${receipt.note ? `<div class="line"></div><div class="muted">备注：${escapeSaleText(receipt.note)}</div>` : ''}
+                <div class="thanks">感谢您的惠顾<br>请妥善保管本小票</div>
+            </div></body></html>`;
+        }
+        function showPosReceiptPreview() {
+            if (!lastPosReceipt) return;
+            document.getElementById('pos-receipt-frame').srcdoc = buildPosReceiptHtml(lastPosReceipt);
+            const modal = document.getElementById('pos-receipt-preview-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function closePosReceiptPreview() {
+            const modal = document.getElementById('pos-receipt-preview-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('pos-search')?.focus();
+        }
+        function confirmPrintPosReceipt() {
+            const frame = document.getElementById('pos-receipt-frame');
+            if (!frame?.contentWindow) return showToast('小票预览尚未生成，请重新打开', 'warning');
+            frame.contentWindow.focus();
+            frame.contentWindow.print();
+        }
+        document.addEventListener('keydown', event => {
+            const page = document.getElementById('page-pos');
+            if (!page || page.classList.contains('hidden')) return;
+            if (event.key === 'F2') {
+                event.preventDefault();
+                document.getElementById('pos-search')?.focus();
+                document.getElementById('pos-search')?.select();
+            }
+            if (event.key === 'F9') {
+                event.preventDefault();
+                checkoutPos();
+            }
         });
 
         /* ==================== 5. 销售退货 ==================== */
