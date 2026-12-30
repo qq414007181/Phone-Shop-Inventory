@@ -253,10 +253,10 @@
             </div>
             <nav class="flex items-center gap-2">
                 <button type="button" data-pos-workspace-page="pos" onclick="switchPosWorkspacePage('pos')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-cash-register mr-1.5"></i>收银台</button>
+                <button type="button" data-pos-workspace-page="purchase" onclick="switchPosWorkspacePage('purchase')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-truck-ramp-box mr-1.5"></i>采购入库</button>
                 <button type="button" data-pos-workspace-page="inventory" onclick="switchPosWorkspacePage('inventory')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-boxes-stacked mr-1.5"></i>库存查询</button>
                 <button type="button" data-pos-workspace-page="return" onclick="switchPosWorkspacePage('return')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-rotate-left mr-1.5"></i>销售退货</button>
                 <button type="button" data-pos-workspace-page="exchange" onclick="switchPosWorkspacePage('exchange')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-right-left mr-1.5"></i>销售换货</button>
-                <button type="button" data-pos-workspace-page="purchase" onclick="switchPosWorkspacePage('purchase')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-truck-ramp-box mr-1.5"></i>采购入库</button>
                 <button type="button" data-pos-workspace-page="finance" onclick="switchPosWorkspacePage('finance')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-print mr-1.5"></i>报表打印</button>
                 <button type="button" onclick="openPosHeldOrders()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition"><i class="fa-solid fa-pause mr-1.5"></i>挂单列表 <span id="pos-held-count" class="ml-1 px-2 py-0.5 rounded-full bg-white/20 text-xs">0</span></button>
             </nav>
@@ -412,11 +412,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.20</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.21</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">POS 收银菜单置顶</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">POS 扫码与键盘操作优化</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -899,7 +899,7 @@
                                 </div>
                                 <div class="relative mt-5">
                                     <i class="fa-solid fa-barcode absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                                    <input type="text" id="pos-search" autocomplete="off" oninput="searchPosPhones()" placeholder="扫描 IMEI，或输入品牌 / 型号 / IMEI 后按回车添加"
+                                    <input type="text" id="pos-search" autocomplete="off" oninput="searchPosPhones(event)" placeholder="扫描 IMEI 自动添加；手动输入 IMEI 后按回车添加"
                                         class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-white text-slate-900 text-base font-mono shadow-inner focus:outline-none focus:ring-4 focus:ring-emerald-300/60">
                                 </div>
                                 <div id="pos-search-results" class="hidden mt-3 max-h-64 overflow-y-auto rounded-2xl bg-white text-slate-800 shadow-lg"></div>
@@ -907,7 +907,7 @@
                             <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
                                 <div>
                                     <h4 class="font-bold text-slate-900">本单商品</h4>
-                                    <p class="text-xs text-slate-500 mt-0.5">每台手机按 IMEI 单独结算，可修改单台成交价。</p>
+                                    <p class="text-xs text-slate-500 mt-0.5">添加后自动跳转成交价；修改后按回车返回搜索栏，可继续扫码下一台。</p>
                                 </div>
                                 <div class="flex flex-wrap gap-2">
                                     <button type="button" onclick="holdCurrentPosOrder()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold"><i class="fa-solid fa-pause mr-1.5"></i>挂单本单</button>
@@ -916,15 +916,16 @@
                                 </div>
                             </div>
                             <div id="pos-cart-list" class="divide-y divide-slate-100 min-h-[260px]"></div>
-                            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 p-5 bg-slate-50 border-t border-slate-100 text-sm">
+                            <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 p-5 bg-slate-50 border-t border-slate-100 text-sm">
                                 <div><span class="block text-xs text-slate-500">商品数量</span><strong id="pos-cart-count" class="text-slate-900 text-lg">0 台</strong></div>
                                 <div><span class="block text-xs text-slate-500">进货成本</span><strong id="pos-cart-cost" class="text-slate-900 text-lg">¥0.00</strong></div>
                                 <div><span class="block text-xs text-slate-500">成交合计</span><strong id="pos-cart-subtotal" class="text-slate-900 text-lg">¥0.00</strong></div>
                                 <div><span class="block text-xs text-slate-500">预计毛利</span><strong id="pos-cart-profit" class="text-emerald-700 text-lg">¥0.00</strong></div>
+                                <div><label for="pos-discount" class="block text-xs text-slate-500">整单优惠 ¥</label><input type="number" id="pos-discount" min="0" step="0.01" value="0" oninput="updatePosSummary()" class="mt-1 w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-right font-semibold text-rose-600 focus:outline-none focus:ring-2 focus:ring-emerald-500"></div>
                             </div>
                         </div>
 
-                        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden xl:sticky xl:top-0">
+                        <div id="pos-settlement-panel" class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden xl:sticky xl:top-0 xl:max-h-[calc(100vh_-_7.5rem)] xl:overflow-y-auto">
                             <div class="px-6 py-5 border-b border-slate-100 bg-slate-50/80">
                                 <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-wallet text-emerald-600 mr-2"></i>结算收款</h3>
                                 <p class="text-xs text-slate-500 mt-1">结算后自动扣减库存，并同步销售订单与财务流水。</p>
@@ -933,20 +934,15 @@
                                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-3">
                                     <div>
                                         <label class="block text-xs font-semibold text-slate-600 mb-1.5">客户姓名（选填）</label>
-                                        <input type="text" id="pos-customer" placeholder="如：张先生" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                        <input type="text" id="pos-customer" onkeydown="handlePosEnterNext(event, 'pos-phone-num')" placeholder="如：张先生" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                                     </div>
                                     <div>
                                         <label class="block text-xs font-semibold text-slate-600 mb-1.5">联系电话（选填）</label>
-                                        <input type="tel" id="pos-phone-num" placeholder="如：13800138000" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                        <input type="tel" id="pos-phone-num" onkeydown="handlePosEnterNext(event, 'pos-pay-wechat')" placeholder="如：13800138000" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                                     </div>
                                 </div>
-                                <div class="space-y-3 rounded-2xl bg-slate-50 border border-slate-100 p-4">
-                                    <div class="flex items-center justify-between text-sm"><span class="text-slate-500">成交合计</span><strong id="pos-subtotal" class="text-slate-900">¥0.00</strong></div>
-                                    <div class="flex items-center justify-between gap-3 text-sm">
-                                        <label for="pos-discount" class="text-slate-500">整单优惠</label>
-                                        <div class="flex items-center gap-1"><span class="text-slate-400">- ¥</span><input type="number" id="pos-discount" min="0" step="0.01" value="0" oninput="updatePosSummary()" class="w-28 px-3 py-2 bg-white border border-slate-200 rounded-lg text-right font-semibold text-rose-600 focus:outline-none focus:ring-2 focus:ring-emerald-500"></div>
-                                    </div>
-                                    <div class="border-t border-dashed border-slate-200 pt-3 flex items-end justify-between">
+                                <div class="rounded-2xl bg-slate-50 border border-slate-100 p-4">
+                                    <div class="flex items-end justify-between">
                                         <span class="text-sm font-semibold text-slate-700">应收金额</span>
                                         <strong id="pos-payable" class="text-3xl font-black text-emerald-700">¥0.00</strong>
                                     </div>
@@ -959,22 +955,22 @@
                                     <div class="space-y-2">
                                         <div class="flex items-center gap-2">
                                             <span class="w-24 shrink-0 text-sm font-medium text-slate-700"><i class="fa-brands fa-weixin text-emerald-600 mr-1.5"></i>微信支付</span>
-                                            <input type="number" min="0" step="0.01" value="0" data-pos-payment-amount="微信支付" oninput="updatePosSummary()" class="min-w-0 flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-right font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                            <input type="number" id="pos-pay-wechat" min="0" step="0.01" value="0" data-pos-payment-amount="微信支付" oninput="updatePosSummary()" onkeydown="handlePosEnterNext(event, 'pos-pay-alipay')" class="min-w-0 flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-right font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
                                             <button type="button" onclick="fillPosPaymentRemaining('微信支付')" class="shrink-0 px-3 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold">填剩余</button>
                                         </div>
                                         <div class="flex items-center gap-2">
                                             <span class="w-24 shrink-0 text-sm font-medium text-slate-700"><i class="fa-brands fa-alipay text-blue-600 mr-1.5"></i>支付宝</span>
-                                            <input type="number" min="0" step="0.01" value="0" data-pos-payment-amount="支付宝" oninput="updatePosSummary()" class="min-w-0 flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-right font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                            <input type="number" id="pos-pay-alipay" min="0" step="0.01" value="0" data-pos-payment-amount="支付宝" oninput="updatePosSummary()" onkeydown="handlePosEnterNext(event, 'pos-pay-cash')" class="min-w-0 flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-right font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
                                             <button type="button" onclick="fillPosPaymentRemaining('支付宝')" class="shrink-0 px-3 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold">填剩余</button>
                                         </div>
                                         <div class="flex items-center gap-2">
                                             <span class="w-24 shrink-0 text-sm font-medium text-slate-700"><i class="fa-solid fa-money-bill-wave text-amber-600 mr-1.5"></i>现金</span>
-                                            <input type="number" min="0" step="0.01" value="0" data-pos-payment-amount="现金" oninput="updatePosSummary()" class="min-w-0 flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-right font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                            <input type="number" id="pos-pay-cash" min="0" step="0.01" value="0" data-pos-payment-amount="现金" oninput="updatePosSummary()" onkeydown="handlePosEnterNext(event, 'pos-pay-bank')" class="min-w-0 flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-right font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
                                             <button type="button" onclick="fillPosPaymentRemaining('现金')" class="shrink-0 px-3 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold">填剩余</button>
                                         </div>
                                         <div class="flex items-center gap-2">
                                             <span class="w-24 shrink-0 text-sm font-medium text-slate-700"><i class="fa-solid fa-credit-card text-indigo-600 mr-1.5"></i>银行卡</span>
-                                            <input type="number" min="0" step="0.01" value="0" data-pos-payment-amount="银行卡刷卡" oninput="updatePosSummary()" class="min-w-0 flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-right font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                            <input type="number" id="pos-pay-bank" min="0" step="0.01" value="0" data-pos-payment-amount="银行卡刷卡" oninput="updatePosSummary()" onkeydown="handlePosEnterNext(event, 'pos-received')" class="min-w-0 flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-right font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
                                             <button type="button" onclick="fillPosPaymentRemaining('银行卡刷卡')" class="shrink-0 px-3 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold">填剩余</button>
                                         </div>
                                     </div>
@@ -986,7 +982,7 @@
                                 <div id="pos-cash-panel" class="rounded-2xl bg-amber-50 border border-amber-100 p-4 space-y-3">
                                     <div class="flex items-center justify-between gap-3">
                                         <label for="pos-received" class="text-sm font-semibold text-amber-900">现金实收</label>
-                                        <div class="flex items-center gap-1"><span class="text-amber-700">¥</span><input type="number" id="pos-received" min="0" step="0.01" value="0" oninput="updatePosSummary()" class="w-32 px-3 py-2.5 bg-white border border-amber-200 rounded-xl text-right text-lg font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400"></div>
+                                        <div class="flex items-center gap-1"><span class="text-amber-700">¥</span><input type="number" id="pos-received" min="0" step="0.01" value="0" oninput="updatePosSummary()" onkeydown="handlePosEnterNext(event, 'pos-note')" class="w-32 px-3 py-2.5 bg-white border border-amber-200 rounded-xl text-right text-lg font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400"></div>
                                     </div>
                                     <div class="grid grid-cols-4 gap-2">
                                         <button type="button" onclick="setPosReceivedExact()" class="py-2 rounded-lg bg-white border border-amber-200 text-amber-800 text-xs font-semibold">正好</button>
@@ -999,9 +995,9 @@
                                 </div>
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">订单备注（选填）</label>
-                                    <input type="text" id="pos-note" placeholder="如：赠送钢化膜、透明保护壳" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <input type="text" id="pos-note" onkeydown="handlePosEnterNext(event, 'pos-checkout')" placeholder="如：赠送钢化膜、透明保护壳" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                                 </div>
-                                <button type="button" id="pos-checkout" onclick="checkoutPos()" class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-base font-bold shadow-lg shadow-emerald-600/20 transition">
+                                <button type="button" id="pos-checkout" onclick="checkoutPos()" class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-base font-bold shadow-lg shadow-emerald-600/20 transition">
                                     <i class="fa-solid fa-cash-register mr-2"></i>确认收款 <span class="text-emerald-100 text-xs font-medium">F9</span>
                                 </button>
                                 <p class="text-[11px] text-slate-400 leading-relaxed">整单优惠会按成交金额比例分摊到每台手机，销售报表、毛利、退货和换货金额保持一致。</p>
@@ -1955,6 +1951,17 @@
         /* ==================== 首页系统公告与操作演示 ==================== */
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
+            {
+                version: '1.0.21',
+                date: '2026-12-31',
+                title: 'POS 扫码与键盘操作优化',
+                items: [
+                    'POS 顶部「采购入库」调整到「收银台」后面，常用功能更顺手。',
+                    '扫码枪扫描完整 IMEI 后自动添加商品并跳转到成交价；手动输入 IMEI 按回车添加，成交价处再按回车返回搜索栏。',
+                    '右侧结算区可独立上下滑动，并删除右侧成交合计与整单优惠显示；整单优惠移到左侧本单汇总区。',
+                    '右侧从客户姓名开始，可依次按回车确认并跳转到电话、组合支付、现金实收、备注和确认收款。'
+                ]
+            },
             {
                 version: '1.0.20',
                 date: '2026-12-31',
@@ -3115,22 +3122,48 @@
         let posSearchActiveIndex = 0;
         let lastPosReceipt = null;
         let activePosHeldOrderId = null;
+        let posSearchInputStartedAt = 0;
+        let posSearchPreviousValue = '';
 
         function renderPosPage() {
             renderPosCart();
             updatePosHeldCount();
             setTimeout(() => document.getElementById('pos-search')?.focus(), 0);
         }
-        function searchPosPhones() {
+        function searchPosPhones(event) {
             const input = document.getElementById('pos-search');
             const box = document.getElementById('pos-search-results');
-            const q = input.value.trim().toLowerCase();
-            if (!q) {
+            const raw = input.value.trim();
+            const q = raw.toLowerCase();
+            const now = performance.now();
+            if (!raw) {
+                posSearchInputStartedAt = 0;
+                posSearchPreviousValue = '';
                 posSearchMatches = [];
                 posSearchActiveIndex = 0;
                 box.classList.add('hidden');
                 box.innerHTML = '';
                 return;
+            }
+            if (!posSearchInputStartedAt || raw.length <= 1 || raw.length < posSearchPreviousValue.length) posSearchInputStartedAt = now;
+            const elapsed = now - posSearchInputStartedAt;
+            const jumpedToFullImei = /^\d{15}$/.test(raw) && posSearchPreviousValue.length < 15 && raw.length - posSearchPreviousValue.length > 1;
+            posSearchPreviousValue = raw;
+            if (/^\d{15}$/.test(raw) && (elapsed <= 450 || jumpedToFullImei || event?.inputType === 'insertFromPaste')) {
+                const exact = db.getPhones().find(p => p.status === '在库' && String(p.imei) === raw);
+                if (exact) {
+                    if (findPosHeldOrderForPhone(exact.id, activePosHeldOrderId)) {
+                        input.value = '';
+                        posSearchPreviousValue = '';
+                        posSearchInputStartedAt = 0;
+                        box.classList.add('hidden');
+                        showToast('这台手机已在 POS 挂单中预留，请先取单或删除挂单', 'warning');
+                        input.focus();
+                        return;
+                    }
+                    selectPosPhone(exact.id);
+                    return;
+                }
             }
             const inCart = new Set(posCart.map(item => item.id));
             const heldIds = getPosHeldPhoneIds(activePosHeldOrderId);
@@ -3153,14 +3186,44 @@
                 </button>`).join('') : '<div class="px-4 py-5 text-sm text-slate-400 text-center">没有找到可添加的在库手机</div>';
             box.classList.remove('hidden');
         }
+        function focusPosPrice(id) {
+            setTimeout(() => {
+                const input = document.querySelector(`[data-pos-price-id="${String(id).replace(/"/g, '\\"')}"]`);
+                if (input) { input.focus(); input.select(); }
+            }, 0);
+        }
         function selectPosPhone(id) {
             const added = addPosPhoneToCart(id);
             document.getElementById('pos-search-results').classList.add('hidden');
             posSearchMatches = [];
             posSearchActiveIndex = 0;
+            posSearchPreviousValue = '';
+            posSearchInputStartedAt = 0;
             document.getElementById('pos-search').value = '';
-            document.getElementById('pos-search').focus();
+            if (added) focusPosPrice(id);
+            else document.getElementById('pos-search').focus();
             return added;
+        }
+        function finishPosPriceEntry(event, id) {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            updatePosCartAmount(id, event.currentTarget.value);
+            const search = document.getElementById('pos-search');
+            search.value = '';
+            posSearchPreviousValue = '';
+            posSearchInputStartedAt = 0;
+            document.getElementById('pos-search-results').classList.add('hidden');
+            search.focus();
+        }
+        function handlePosEnterNext(event, nextId) {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            updatePosSummary();
+            const next = document.getElementById(nextId);
+            if (!next) return;
+            next.focus();
+            if (typeof next.select === 'function') next.select();
+            next.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
         document.getElementById('pos-search').addEventListener('keydown', function(e) {
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -3190,7 +3253,8 @@
             if (!p) { showToast('手机不存在或已不在库存中', 'error'); return false; }
             posCart.push({ id: p.id, amount: Number(p.price || 0) });
             renderPosCart();
-            showToast(`已添加 ${p.brand} ${p.model}，可继续扫码下一台`, 'success');
+            showToast(`已添加 ${p.brand} ${p.model}，请确认成交价后按回车`, 'success');
+            focusPosPrice(p.id);
             return true;
         }
         function removePosCartItem(id) {
@@ -3237,7 +3301,7 @@
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
                             <label class="text-xs text-slate-500">成交价 ¥</label>
-                            <input type="number" min="0" step="0.01" value="${Number(item.amount).toFixed(2)}" onchange="updatePosCartAmount('${String(item.id).replace(/'/g, "\'")}', this.value)" oninput="updatePosCartAmount('${String(item.id).replace(/'/g, "\'")}', this.value)" class="w-32 px-3 py-2.5 border border-slate-200 rounded-xl text-right font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <input type="number" id="pos-price-${escapeSaleText(item.id)}" data-pos-price-id="${escapeSaleText(item.id)}" min="0" step="0.01" value="${Number(item.amount).toFixed(2)}" onchange="updatePosCartAmount('${String(item.id).replace(/'/g, "\'")}', this.value)" oninput="updatePosCartAmount('${String(item.id).replace(/'/g, "\'")}', this.value)" onkeydown="finishPosPriceEntry(event, '${String(item.id).replace(/'/g, "\'")}')" aria-label="成交价，修改后按回车返回搜索栏" class="w-32 px-3 py-2.5 border border-slate-200 rounded-xl text-right font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             <button type="button" onclick="removePosCartItem('${String(item.id).replace(/'/g, "\'")}')" class="w-10 h-10 rounded-xl text-rose-600 hover:bg-rose-50" title="移除"><i class="fa-solid fa-trash"></i></button>
                         </div>
                     </div>`;
@@ -3342,7 +3406,12 @@
                 warning.classList.toggle('hidden', !message);
             }
             const checkout = document.getElementById('pos-checkout');
-            if (checkout) checkout.disabled = !totals.count || totals.discountTooLarge || totals.paymentIncomplete || totals.nonCashTooLarge || totals.cashInsufficient;
+            if (checkout) {
+                const invalid = !totals.count || totals.discountTooLarge || totals.paymentIncomplete || totals.nonCashTooLarge || totals.cashInsufficient;
+                checkout.setAttribute('aria-disabled', String(invalid));
+                checkout.classList.toggle('opacity-50', invalid);
+                checkout.classList.toggle('cursor-not-allowed', invalid);
+            }
             updatePosHeldCount();
             return totals;
         }
