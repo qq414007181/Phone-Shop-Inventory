@@ -348,11 +348,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.15</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.16</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">首页公告与操作演示上线</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">首页布局精简</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -459,27 +459,6 @@
                         </div>
                     </div>
 
-                    <!-- 最近业务动态列表 -->
-                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-                        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                            <h3 class="text-sm font-bold text-slate-900">最近业务动态</h3>
-                            <button onclick="switchPage('finance')" class="text-xs text-blue-600 hover:text-blue-700 font-medium">查看全部报表 <i class="fa-solid fa-angle-right ml-0.5"></i></button>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
-                                <thead class="bg-slate-50/80 text-slate-500 text-xs font-semibold">
-                                    <tr>
-                                        <th class="px-5 py-3">业务类型</th>
-                                        <th class="px-5 py-3">手机型号 / IMEI</th>
-                                        <th class="px-5 py-3">金额变动</th>
-                                        <th class="px-5 py-3">经办 / 客户</th>
-                                        <th class="px-5 py-3">时间</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="dashboard-recent-list" class="divide-y divide-slate-100 text-sm"></tbody>
-                            </table>
-                        </div>
-                    </div>
                 </section>
 
                 <!-- 2. 库存管理（手机台账） -->
@@ -1697,6 +1676,16 @@
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
             {
+                version: '1.0.16',
+                date: '2026-12-31',
+                title: '首页布局精简',
+                items: [
+                    '删除首页「最近业务动态」列表，首页只保留系统公告、操作演示、核心指标和快捷业务操作。',
+                    '业务记录和财务流水不受影响，仍可在「财务流水报表」中查看。',
+                    '系统公告继续显示当前版本更新内容和 OneDrive 官方下载地址。'
+                ]
+            },
+            {
                 version: '1.0.15',
                 date: '2026-12-31',
                 title: '首页公告与操作演示上线',
@@ -1886,29 +1875,6 @@
             document.getElementById('stat-repair-count').textContent = `含待检修 ${repairCount} 台`;
             document.getElementById('stat-stock-value').textContent = formatMoney(stockValue);
 
-            const recentList = document.getElementById('dashboard-recent-list');
-            const badgeMap = {
-                '销售': 'bg-blue-50 text-blue-700 border-blue-100',
-                '入库': 'bg-emerald-50 text-emerald-700 border-emerald-100',
-                '退货': 'bg-rose-50 text-rose-700 border-rose-100',
-                '换货': 'bg-purple-50 text-purple-700 border-purple-100',
-                '调价': 'bg-amber-50 text-amber-700 border-amber-100'
-            };
-
-            const sortedLogs = [...logs].reverse().slice(0, 6);
-            recentList.innerHTML = sortedLogs.map(l => `
-                <tr class="hover:bg-slate-50/80 transition">
-                    <td class="px-5 py-3.5">
-                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold border ${badgeMap[l.type] || 'bg-slate-100 text-slate-700'}">${l.type}</span>
-                    </td>
-                    <td class="px-5 py-3.5 font-medium text-slate-800">${l.desc}</td>
-                    <td class="px-5 py-3.5 font-bold ${l.amount >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
-                        ${l.amount >= 0 ? '+' : ''}${formatMoney(l.amount)}
-                    </td>
-                    <td class="px-5 py-3.5 text-slate-600">${l.target}</td>
-                    <td class="px-5 py-3.5 text-xs text-slate-400">${l.time}</td>
-                </tr>
-            `).join('') || `<tr><td colspan="5" class="text-center py-8 text-slate-400 text-sm">暂无业务动态</td></tr>`;
         }
 
         /* ==================== 2. 库存管理 ==================== */
