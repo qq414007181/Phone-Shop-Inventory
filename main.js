@@ -14,6 +14,7 @@ const backupDir = () => path.join(userData(), 'Backups');
 const historyFile = () => path.join(userData(), 'update-history.json');
 const pendingFile = () => path.join(userData(), 'pending-update.json');
 const cloudConfigFile = () => path.join(userData(), 'cloud-backup.json');
+const rememberedLoginFile = () => path.join(userData(), 'remembered-login.json');
 const send = (state, extra = {}) => {
   if (win && !win.isDestroyed()) win.webContents.send('update-status', { state, ...extra });
 };
@@ -245,6 +246,30 @@ autoUpdater.on('update-downloaded', async info => {
 });
 autoUpdater.on('error', async error => { await appendUpdateLog('error', '更新过程出错：' + error.message); send('error', { message: '更新出错：' + error.message }); });
 
+ipcMain.handle('auth:remember-load', async () => {
+  try {
+    const raw = JSON.parse(await fs.readFile(rememberedLoginFile(), 'utf8'));
+    if (!raw.encrypted) return { ok: false };
+    const data = JSON.parse(safeStorage.decryptString(Buffer.from(raw.encrypted, 'base64')));
+    return data.username ? { ok: true, username: data.username, password: data.password || '' } : { ok: false };
+  } catch (_) { return { ok: false }; }
+});
+ipcMain.handle('auth:remember-save', async (_event, args) => {
+  try {
+    const username = String((args && args.username) || '').slice(0, 64);
+    const password = String((args && args.password) || '').slice(0, 256);
+    if (!username || !password) return { ok: false, message: '账号或密码为空' };
+    if (!safeStorage.isEncryptionAvailable()) return { ok: false, message: 'Windows 安全加密服务不可用，未保存密码' };
+    await fs.mkdir(userData(), { recursive: true });
+    const encrypted = safeStorage.encryptString(JSON.stringify({ username, password })).toString('base64');
+    await fs.writeFile(rememberedLoginFile(), JSON.stringify({ encrypted }), 'utf8');
+    return { ok: true };
+  } catch (e) { return { ok: false, message: e.message }; }
+});
+ipcMain.handle('auth:remember-clear', async () => {
+  try { await fs.rm(rememberedLoginFile(), { force: true }); } catch (_) {}
+  return { ok: true };
+});
 ipcMain.handle('app:check', check);
 ipcMain.handle('app:download', async () => {
   if (!available) return { ok: false, message: '当前没有可下载的更新' };

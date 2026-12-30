@@ -1,5 +1,11 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
+contextBridge.exposeInMainWorld('desktopAuth', {
+  loadRemembered: () => ipcRenderer.invoke('auth:remember-load'),
+  saveRemembered: args => ipcRenderer.invoke('auth:remember-save', args),
+  clearRemembered: () => ipcRenderer.invoke('auth:remember-clear')
+});
+
 contextBridge.exposeInMainWorld('desktopUpdater', {
   check: () => ipcRenderer.invoke('app:check'),
   download: () => ipcRenderer.invoke('app:download'),

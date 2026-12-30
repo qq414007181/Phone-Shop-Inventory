@@ -159,6 +159,14 @@
                         </div>
                     </div>
 
+                    <div id="login-remember-wrap" class="flex items-center justify-between">
+                        <label class="flex items-center gap-2 text-sm text-slate-600 cursor-pointer select-none">
+                            <input type="checkbox" id="login-remember" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                            记住账号密码
+                        </label>
+                        <span class="text-xs text-slate-400">仅保存在本机</span>
+                    </div>
+
                     <div id="login-confirm-wrap" class="hidden">
                         <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">确认密码</label>
                         <div class="relative">
@@ -181,6 +189,20 @@
                         <i class="fa-solid fa-circle-info mr-1"></i><span id="login-hint">请使用管理员分配的账号登录。</span>
                     </p>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="sales-report-preview-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl h-[92vh] flex flex-col overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
+                <h3 class="font-semibold text-slate-800"><i class="fa-solid fa-eye mr-2 text-indigo-600"></i>销售报表预览</h3>
+                <span class="text-xs text-slate-400">确认无误后，点击右下角「确认打印」</span>
+            </div>
+            <iframe id="sales-report-preview-frame" title="销售报表预览" class="flex-1 w-full bg-white"></iframe>
+            <div class="flex items-center justify-end gap-3 px-5 py-3.5 border-t border-slate-200 bg-slate-50">
+                <button type="button" onclick="closeSalesReportPreview()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium">关闭预览</button>
+                <button type="button" onclick="confirmPrintSalesReport()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium"><i class="fa-solid fa-print mr-1.5"></i>确认打印</button>
             </div>
         </div>
     </div>
@@ -921,13 +943,19 @@
                             </button>
                             <span id="fin-result-count" class="text-xs text-slate-400 sm:ml-auto pb-2">共 0 条记录</span>
                             <button type="button" onclick="toggleSalesPrintEditor()" class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-medium"><i class="fa-solid fa-sliders mr-1"></i>打印报表设置</button>
-                            <button type="button" onclick="printSalesReport()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium"><i class="fa-solid fa-print mr-1"></i>打印销售报表</button>
+                            <button type="button" onclick="printSalesReport()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium"><i class="fa-solid fa-eye mr-1"></i>预览销售报表</button>
                         </div>
                         <p class="text-[11px] text-slate-400">日期支持按年、月、日筛选；可只选开始日期或结束日期，也可同时选择日期范围。搜索支持订单号、IMEI、机型、客户姓名、联系电话及备注。</p>
                         <div id="sales-print-editor" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
-                            <div class="flex flex-wrap items-center justify-between gap-2"><div><h4 class="font-semibold text-slate-800 text-sm">销售报表打印排版</h4><p class="text-xs text-slate-500 mt-1">勾选需要打印的列，使用上下按钮调整列顺序；可直接修改列标题。</p></div><button type="button" onclick="resetSalesPrintLayout()" class="text-xs text-indigo-700 hover:underline">恢复默认排列</button></div>
-                            <div id="sales-print-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-                            <p class="text-xs text-slate-500">纸张固定为 A4 竖版；列宽将按可用页面宽度自动分配，过长内容自动换行。</p>
+                            <div class="flex flex-wrap items-center justify-between gap-2"><div><h4 class="font-semibold text-slate-800 text-sm">销售报表打印排版</h4><p class="text-xs text-slate-500 mt-1">勾选需要打印的列，使用上下按钮调整列顺序；可修改列标题和每列宽度（%）。</p></div><button type="button" onclick="resetSalesPrintLayout()" class="text-xs text-indigo-700 hover:underline">恢复默认排列</button></div>
+                            <div class="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+                                <label for="sales-report-width" class="font-medium">报表总宽度</label>
+                                <input type="number" id="sales-report-width" min="100" max="210" step="1" onchange="updateSalesReportWidth(this.value)" class="w-24 px-2 py-1.5 border border-slate-200 rounded-lg bg-white">
+                                <span class="text-slate-500">mm</span>
+                                <span class="text-xs text-slate-400">A4 竖版可用宽度约 194mm（左右各留 8mm 页边距），可按纸张手动调整，范围 100–210mm。</span>
+                            </div>
+                            <div id="sales-print-fields" class="grid grid-cols-1 lg:grid-cols-2 gap-2"></div>
+                            <p class="text-xs text-slate-500">每列宽度为占报表总宽度的百分比，各列合计不必正好 100，打印时会按比例自动折算；过长内容自动换行。点「预览销售报表」先看效果，确认后再手动点打印。</p>
                         </div>
                     </div>
 
@@ -1317,13 +1345,53 @@
 
         let authMode = 'login'; // login | setup（首次创建管理员）| change（初始密码强制修改）
         let pendingChangeUser = null;
+        let rememberedCredential = null;
+        async function loadRememberedCredential() {
+            if (window.desktopAuth && window.desktopAuth.loadRemembered) {
+                try { const r = await window.desktopAuth.loadRemembered(); if (r && r.ok && r.username) return { username: r.username, password: r.password || '' }; } catch (e) {}
+                return null;
+            }
+            try {
+                const raw = localStorage.getItem('ps_erp_remember_v1');
+                if (!raw) return null;
+                const data = JSON.parse(decodeURIComponent(escape(atob(raw))));
+                return data && data.username ? data : null;
+            } catch (e) { return null; }
+        }
+        async function saveRememberedCredential(username, password) {
+            rememberedCredential = { username, password };
+            if (window.desktopAuth && window.desktopAuth.saveRemembered) {
+                try { await window.desktopAuth.saveRemembered({ username, password }); } catch (e) {}
+                return;
+            }
+            try { localStorage.setItem('ps_erp_remember_v1', btoa(unescape(encodeURIComponent(JSON.stringify(rememberedCredential))))); } catch (e) {}
+        }
+        async function clearRememberedCredential() {
+            rememberedCredential = null;
+            if (window.desktopAuth && window.desktopAuth.clearRemembered) {
+                try { await window.desktopAuth.clearRemembered(); } catch (e) {}
+            }
+            try { localStorage.removeItem('ps_erp_remember_v1'); } catch (e) {}
+        }
+        function applyRememberedCredential() {
+            if (authMode !== 'login' || !rememberedCredential) return;
+            document.getElementById('login-username').value = rememberedCredential.username;
+            document.getElementById('login-password').value = rememberedCredential.password;
+            document.getElementById('login-remember').checked = true;
+        }
+        document.getElementById('login-remember').addEventListener('change', function() {
+            if (!this.checked) clearRememberedCredential();
+        });
         function prepareAuthView() {
             const users = db.getUsers();
             authMode = users.length === 0 ? 'setup' : 'login';
             pendingChangeUser = null;
             document.getElementById('login-confirm-wrap').classList.toggle('hidden', authMode !== 'setup');
+            document.getElementById('login-remember-wrap').classList.toggle('hidden', authMode !== 'login');
             document.getElementById('login-username').disabled = false;
             document.getElementById('login-password').value = '';
+            document.getElementById('login-remember').checked = false;
+            applyRememberedCredential();
             document.getElementById('login-confirm').value = '';
             document.getElementById('login-subtitle').textContent = authMode === 'setup'
                 ? '首次使用，请创建管理员账号' : '专业IMEI串号级数码零售管理系统';
@@ -1365,15 +1433,19 @@
                 if (!target) { prepareAuthView(); return showToast('账号状态已变化，请重新登录', 'error'); }
                 setUserPassword(target, password);
                 db.saveUsers(users);
+                if (rememberedCredential && rememberedCredential.username === target.username) saveRememberedCredential(target.username, password);
                 prepareAuthView();
                 return enterApp(target);
             }
             const user = db.getUsers().find(item => item.username === userName && item.active !== false && verifyPassword(item, password));
             if (!user) return showToast('账号或密码错误，或该账号已停用', 'error');
+            if (document.getElementById('login-remember').checked) saveRememberedCredential(user.username, password);
+            else clearRememberedCredential();
             if (user.mustChangePassword) {
                 authMode = 'change';
                 pendingChangeUser = user.username;
                 document.getElementById('login-username').disabled = true;
+                document.getElementById('login-remember-wrap').classList.add('hidden');
                 document.getElementById('login-confirm-wrap').classList.remove('hidden');
                 document.getElementById('login-password').value = '';
                 document.getElementById('login-confirm').value = '';
@@ -2746,8 +2818,9 @@
         }
 
         const SALES_PRINT_DEFAULT_FIELDS = [
+            { key: 'seq', label: '序号', title: '序号', width: 5 },
             { key: 'date', label: '日期', title: '日期', width: 9 },
-            { key: 'brandModel', label: '品牌型号', title: '品牌型号', width: 17 },
+            { key: 'brandModel', label: '品牌型号', title: '品牌型号', width: 18 },
             { key: 'imei', label: '串号', title: '串号', width: 16 },
             { key: 'quantity', label: '数量', title: '数量', width: 6 },
             { key: 'cost', label: '进价', title: '进价', width: 9 },
@@ -2761,26 +2834,42 @@
                 const saved = JSON.parse(localStorage.getItem('ps_sales_print_layout_v1') || 'null');
                 if (Array.isArray(saved) && saved.length) {
                     const byKey = new Map(saved.map(x => [x.key, x]));
-                    return [...saved.filter(x => SALES_PRINT_DEFAULT_FIELDS.some(d => d.key === x.key)), ...SALES_PRINT_DEFAULT_FIELDS.filter(d => !byKey.has(d.key)).map(x => ({...x}))];
+                    const merged = [...saved.filter(x => SALES_PRINT_DEFAULT_FIELDS.some(d => d.key === x.key)), ...SALES_PRINT_DEFAULT_FIELDS.filter(d => !byKey.has(d.key)).map(x => ({...x}))];
+                    merged.forEach(f => { const d = SALES_PRINT_DEFAULT_FIELDS.find(x => x.key === f.key); if (!(Number(f.width) > 0)) f.width = d ? d.width : 10; });
+                    if (!byKey.has('seq')) { const seq = merged.splice(merged.findIndex(f => f.key === 'seq'), 1)[0]; if (seq) merged.unshift(seq); }
+                    return merged;
                 }
             } catch (e) {}
             return SALES_PRINT_DEFAULT_FIELDS.map(x => ({...x}));
         }
         function saveSalesPrintLayout(layout) { localStorage.setItem('ps_sales_print_layout_v1', JSON.stringify(layout)); }
+        function getSalesReportWidthMm() {
+            const saved = Number(localStorage.getItem('ps_sales_report_width_mm_v1'));
+            return saved >= 100 && saved <= 210 ? saved : 194;
+        }
+        function updateSalesReportWidth(value) {
+            const width = Math.min(210, Math.max(100, Math.round(Number(value) || 194)));
+            localStorage.setItem('ps_sales_report_width_mm_v1', String(width));
+            const input = document.getElementById('sales-report-width'); if (input) input.value = width;
+            showToast(`报表总宽度已设为 ${width}mm`, 'success');
+        }
         function renderSalesPrintEditor() {
             const host = document.getElementById('sales-print-fields'); if (!host) return;
+            const widthInput = document.getElementById('sales-report-width'); if (widthInput) widthInput.value = getSalesReportWidthMm();
             const layout = getSalesPrintLayout();
             host.innerHTML = layout.map((f, i) => `<div class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2" data-print-index="${i}">
                 <input type="checkbox" ${f.enabled !== false ? 'checked' : ''} aria-label="打印${escapeHtml(f.label)}列" onchange="updateSalesPrintField(${i},'enabled',this.checked)" class="rounded">
                 <input type="text" value="${escapeHtml(f.title || f.label)}" aria-label="${escapeHtml(f.label)}列标题" onchange="updateSalesPrintField(${i},'title',this.value)" class="min-w-0 flex-1 px-2 py-1 border border-slate-200 rounded text-sm">
+                <input type="number" min="2" max="60" step="1" value="${Number(f.width) || 10}" aria-label="${escapeHtml(f.label)}列宽度百分比" title="列宽度（%）" onchange="updateSalesPrintField(${i},'width',this.value)" class="w-16 px-2 py-1 border border-slate-200 rounded text-sm">
+                <span class="text-xs text-slate-400">%</span>
                 <button type="button" onclick="moveSalesPrintField(${i},-1)" ${i===0?'disabled':''} class="px-2 py-1 rounded border text-xs disabled:opacity-30">↑</button>
                 <button type="button" onclick="moveSalesPrintField(${i},1)" ${i===layout.length-1?'disabled':''} class="px-2 py-1 rounded border text-xs disabled:opacity-30">↓</button>
             </div>`).join('');
         }
         function toggleSalesPrintEditor() { const el=document.getElementById('sales-print-editor'); el.classList.toggle('hidden'); renderSalesPrintEditor(); }
-        function updateSalesPrintField(index, key, value) { const layout=getSalesPrintLayout(); if(!layout[index])return; layout[index][key]=value; saveSalesPrintLayout(layout); }
+        function updateSalesPrintField(index, key, value) { const layout=getSalesPrintLayout(); if(!layout[index])return; layout[index][key]=key==='width' ? Math.min(60, Math.max(2, Math.round(Number(value)||10))) : value; saveSalesPrintLayout(layout); if(key==='width') renderSalesPrintEditor(); }
         function moveSalesPrintField(index, delta) { const layout=getSalesPrintLayout(), target=index+delta; if(target<0||target>=layout.length)return; [layout[index],layout[target]]=[layout[target],layout[index]]; saveSalesPrintLayout(layout); renderSalesPrintEditor(); }
-        function resetSalesPrintLayout() { saveSalesPrintLayout(SALES_PRINT_DEFAULT_FIELDS.map(x=>({...x}))); renderSalesPrintEditor(); showToast('打印列已恢复默认排列','success'); }
+        function resetSalesPrintLayout() { saveSalesPrintLayout(SALES_PRINT_DEFAULT_FIELDS.map(x=>({...x}))); localStorage.removeItem('ps_sales_report_width_mm_v1'); renderSalesPrintEditor(); showToast('打印列与报表宽度已恢复默认','success'); }
         function getSalesReportRows() {
             const orders=db.getOrders(), logs=db.getLogs();
             const q=(document.getElementById('fin-search')?.value||'').trim().toLowerCase();
@@ -2795,24 +2884,39 @@
                 return (!from||date>=from)&&(!to||date<=to)&&(!q||text.includes(q));
             }).sort((a,b)=>String(b.time||b.date).localeCompare(String(a.time||a.date)));
         }
+        function buildSalesReportHtml(rows, layout, widthMm) {
+            const esc=escapeHtml;
+            const data=rows.map((o, idx)=>{
+                const phone=db.getPhones().find(p=>p.id===o.phoneId);
+                const vals={seq:idx+1,date:o.date||(o.time||'').slice(0,10),brandModel:phone?`${phone.brand} ${phone.model}`:(o.model||''),imei:o.imei||'',quantity:1,cost:formatMoney(o.cost),amount:formatMoney(o.amount),profit:formatMoney(o.profit),customer:o.customer||'散客',payment:o.payment||'未记录'};
+                return `<tr>${layout.map(f=>`<td>${esc(vals[f.key]??'')}</td>`).join('')}</tr>`;
+            }).join('');
+            const totalAmount=rows.reduce((s,o)=>s+Number(o.amount||0),0), totalProfit=rows.reduce((s,o)=>s+Number(o.profit||0),0);
+            const totalWidth=layout.reduce((s,f)=>s+(Number(f.width)||10),0) || 100;
+            const cols=layout.map(f=>`<col style="width:${((Number(f.width)||10)/totalWidth*100).toFixed(2)}%">`).join('');
+            return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>销售报表</title><style>
+                *{box-sizing:border-box}body{font-family:Arial,'Microsoft YaHei',sans-serif;color:#222;margin:0;padding:8mm}h2{text-align:center;font-size:17px;margin:0 0 5mm} .meta{font-size:10px;margin:0 auto 3mm;color:#555;display:flex;justify-content:space-between;width:${widthMm}mm;max-width:100%}table{width:${widthMm}mm;max-width:100%;margin:0 auto;border-collapse:collapse;table-layout:fixed;font-size:9px}th,td{border:1px solid #555;padding:5px 2px;text-align:center;vertical-align:middle;overflow-wrap:anywhere;word-break:break-all;line-height:1.35}th{background:#eee;font-weight:700}.summary{font-size:10px;text-align:right;margin:4mm auto 0;width:${widthMm}mm;max-width:100%}@page{size:A4 portrait;margin:8mm}@media print{body{padding:0}}
+                </style></head><body><h2>销售报表</h2><div class="meta"><span>统计记录：${rows.length} 台</span><span>打印时间：${esc(getNowTimeStr())}</span></div><table><colgroup>${cols}</colgroup><thead><tr>${layout.map(f=>`<th>${esc(f.title||f.label)}</th>`).join('')}</tr></thead><tbody>${data}</tbody></table><div class="summary">销售总金额：${esc(formatMoney(totalAmount))}　利润总金额：${esc(formatMoney(totalProfit))}</div></body></html>`;
+        }
         function printSalesReport() {
             const rows=getSalesReportRows(); if(!rows.length){showToast('当前筛选条件下没有销售记录可打印','warning');return;}
             const layout=getSalesPrintLayout().filter(f=>f.enabled!==false);
             if(!layout.length){showToast('请至少勾选一个打印字段','warning');return;}
-            const esc=escapeHtml;
-            const data=rows.map(o=>{
-                const phone=db.getPhones().find(p=>p.id===o.phoneId);
-                const vals={date:o.date||(o.time||'').slice(0,10),brandModel:phone?`${phone.brand} ${phone.model}`:(o.model||''),imei:o.imei||'',quantity:1,cost:formatMoney(o.cost),amount:formatMoney(o.amount),profit:formatMoney(o.profit),customer:o.customer||'散客',payment:o.payment||'未记录'};
-                return `<tr>${layout.map(f=>`<td>${esc(vals[f.key]??'')}</td>`).join('')}</tr>`;
-            }).join('');
-            const totalAmount=rows.reduce((s,o)=>s+Number(o.amount||0),0), totalProfit=rows.reduce((s,o)=>s+Number(o.profit||0),0);
-            const w=window.open('about:blank','_blank'); if(!w){showToast('无法创建打印页面，请检查浏览器弹出窗口设置后重试','warning');return;}
-            w.document.write(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>销售报表</title><style>
-                *{box-sizing:border-box}body{font-family:Arial,'Microsoft YaHei',sans-serif;color:#222;margin:0;padding:8mm}h2{text-align:center;font-size:17px;margin:0 0 5mm} .meta{font-size:10px;margin-bottom:3mm;color:#555;display:flex;justify-content:space-between}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9px}th,td{border:1px solid #555;padding:5px 2px;text-align:center;vertical-align:middle;overflow-wrap:anywhere;word-break:break-all;line-height:1.35}th{background:#eee;font-weight:700}tfoot td{font-weight:bold;background:#f5f5f5}.summary{font-size:10px;text-align:right;margin-top:4mm}@page{size:A4 portrait;margin:8mm}@media print{body{padding:0}}
-                </style></head><body><h2>销售报表</h2><div class="meta"><span>统计记录：${rows.length} 台</span><span>打印时间：${esc(getNowTimeStr())}</span></div><table><colgroup>${layout.map(()=>'<col>').join('')}</colgroup><thead><tr>${layout.map(f=>`<th>${esc(f.title||f.label)}</th>`).join('')}</tr></thead><tbody>${data}</tbody></table><div class="summary">销售总金额：${esc(formatMoney(totalAmount))}　利润总金额：${esc(formatMoney(totalProfit))}</div><script>window.onload=()=>setTimeout(()=>{window.focus();window.print();},300);<\/script></body></html>`);
-            w.document.close();
+            const frame=document.getElementById('sales-report-preview-frame');
+            const modal=document.getElementById('sales-report-preview-modal');
+            frame.srcdoc=buildSalesReportHtml(rows, layout, getSalesReportWidthMm());
+            modal.classList.remove('hidden'); modal.classList.add('flex');
         }
-
+        function closeSalesReportPreview() {
+            const modal=document.getElementById('sales-report-preview-modal');
+            modal.classList.add('hidden'); modal.classList.remove('flex');
+        }
+        function confirmPrintSalesReport() {
+            const frame=document.getElementById('sales-report-preview-frame');
+            if (!frame || !frame.contentWindow) { showToast('预览尚未生成，请重新打开预览', 'warning'); return; }
+            frame.contentWindow.focus();
+            frame.contentWindow.print();
+        }
         function renderFinance() {
             const logs = db.getLogs();
             const orders = db.getOrders();
@@ -3015,6 +3119,7 @@
             renderPurchaseBrandSuggestions();
             renderPurchaseModelSuggestions();
             prepareAuthView();
+            loadRememberedCredential().then(credential => { rememberedCredential = credential; applyRememberedCredential(); });
             const sessionUser = getCurrentUser();
             if (sessionUser && sessionUser.mustChangePassword) {
                 sessionStorage.removeItem(STORAGE_KEYS.SESSION);
