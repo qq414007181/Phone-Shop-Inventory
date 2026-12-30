@@ -133,17 +133,17 @@
                         <i class="fa-solid fa-mobile-screen-button"></i>
                     </div>
                     <h1 class="text-2xl font-bold text-slate-900 tracking-tight">智联手机店进销存</h1>
-                    <p class="text-sm text-slate-500 mt-1">专业IMEI串号级数码零售管理系统</p>
+                    <p class="text-sm text-slate-500 mt-1" id="login-subtitle">专业IMEI串号级数码零售管理系统</p>
                 </div>
 
                 <form id="login-form" class="space-y-5">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">管理员账号</label>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">账号</label>
                         <div class="relative">
                             <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
                                 <i class="fa-solid fa-user"></i>
                             </span>
-                            <input type="text" id="login-username" value="admin" required placeholder="请输入管理员账号"
+                            <input type="text" id="login-username" required autocomplete="username" placeholder="请输入账号"
                                 class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
                         </div>
                     </div>
@@ -154,12 +154,23 @@
                             <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
                                 <i class="fa-solid fa-lock"></i>
                             </span>
-                            <input type="password" id="login-password" value="123456" required placeholder="请输入登录密码"
+                            <input type="password" id="login-password" required autocomplete="current-password" placeholder="请输入登录密码"
                                 class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
                         </div>
                     </div>
 
-                    <button type="submit"
+                    <div id="login-confirm-wrap" class="hidden">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">确认密码</label>
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                                <i class="fa-solid fa-lock"></i>
+                            </span>
+                            <input type="password" id="login-confirm" autocomplete="new-password" placeholder="请再次输入密码"
+                                class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                        </div>
+                    </div>
+
+                    <button type="submit" id="login-submit"
                         class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold text-sm hover:from-blue-700 hover:to-indigo-700 shadow-lg shadow-blue-600/25 transition transform active:scale-[0.99]">
                         安全登录系统 <i class="fa-solid fa-arrow-right ml-1.5"></i>
                     </button>
@@ -167,7 +178,7 @@
 
                 <div class="mt-6 p-3.5 rounded-xl bg-blue-50 border border-blue-100 text-center">
                     <p class="text-xs text-blue-700 font-medium">
-                        <i class="fa-solid fa-circle-info mr-1"></i>演示环境默认账号：<span class="font-bold">admin</span> &nbsp;|&nbsp; 默认密码：<span class="font-bold">123456</span>
+                        <i class="fa-solid fa-circle-info mr-1"></i><span id="login-hint">请使用管理员分配的账号登录。</span>
                     </p>
                 </div>
             </div>
@@ -1014,11 +1025,11 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">新密码</label>
-                                    <input type="password" id="pwd-new" required minlength="4" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <input type="password" id="pwd-new" required minlength="8" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 </div>
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">确认新密码</label>
-                                    <input type="password" id="pwd-confirm" required minlength="4" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <input type="password" id="pwd-confirm" required minlength="8" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 </div>
                             </div>
                             <div class="pt-2 flex justify-end">
@@ -1045,11 +1056,11 @@
 
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-rose-50/60 border border-rose-100">
                                 <div>
-                                    <h4 class="text-sm font-semibold text-rose-900">重置演示数据</h4>
-                                    <p class="text-xs text-rose-600/80 mt-0.5">清空本地修改并恢复系统初始内置的热门机型与业务流水演示数据。</p>
+                                    <h4 class="text-sm font-semibold text-rose-900">清空业务数据</h4>
+                                    <p class="text-xs text-rose-600/80 mt-0.5">清空全部库存、订单与财务流水（账号保留）。操作前请先做好备份，此操作不可恢复。</p>
                                 </div>
                                 <button onclick="confirmResetData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium shadow-sm whitespace-nowrap">
-                                    <i class="fa-solid fa-arrows-rotate mr-1.5"></i>重置演示数据
+                                    <i class="fa-solid fa-trash-can mr-1.5"></i>清空业务数据
                                 </button>
                             </div>
                         </div>
@@ -1074,104 +1085,113 @@
 
         let confirmCallback = null;
 
-        /* ==================== 默认演示数据生成 ==================== */
         function getTodayStr(offsetDays = 0) {
             const d = new Date();
             d.setDate(d.getDate() + offsetDays);
             return d.toISOString().split('T')[0];
         }
-
         function getNowTimeStr() {
             const d = new Date();
             const pad = n => String(n).padStart(2, '0');
             return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
         }
 
-        function getDefaultData() {
-            const today = getTodayStr(0);
-            const yesterday = getTodayStr(-1);
-            const phones = [
-                { id: 'P1001', imei: '356789123456001', brand: 'Apple', model: 'iPhone 16 Pro Max', storage: '256GB', color: '沙漠色钛金属', cost: 9150, price: 9999, supplier: '苹果官方直供', inTime: `${yesterday} 10:15`, status: '在库', note: '国行原封' },
-                { id: 'P1002', imei: '356789123456002', brand: 'Apple', model: 'iPhone 16 Pro Max', storage: '512GB', color: '原色钛金属', cost: 10850, price: 11999, supplier: '苹果官方直供', inTime: `${yesterday} 10:20`, status: '已售', note: '国行原封' },
-                { id: 'P1011', imei: '356789123456011', brand: 'Apple', model: 'iPhone 16 Pro Max', storage: '256GB', color: '原色钛金属', cost: 9150, price: 9999, supplier: '苹果官方直供', inTime: `${today} 09:00`, status: '在库', note: '批量调价测试机' },
-                { id: 'P1012', imei: '356789123456012', brand: 'Apple', model: 'iPhone 16 Pro Max', storage: '512GB', color: '黑色钛金属', cost: 10850, price: 11899, supplier: '苹果官方直供', inTime: `${today} 09:05`, status: '在库', note: '批量调价测试机' },
-                { id: 'P1003', imei: '861234567890003', brand: '华为', model: 'Mate 70 Pro', storage: '12GB+512GB', color: '云杉绿', cost: 6250, price: 6999, supplier: '华为省级总代', inTime: `${yesterday} 11:00`, status: '在库', note: '带官方碎屏险' },
-                { id: 'P1013', imei: '861234567890013', brand: '华为', model: 'Mate 70 Pro', storage: '12GB+512GB', color: '雪域白', cost: 6250, price: 6999, supplier: '华为省级总代', inTime: `${today} 09:10`, status: '在库', note: '批量调价测试机' },
-                { id: 'P1014', imei: '861234567890014', brand: '华为', model: 'Mate 70 Pro', storage: '12GB+256GB', color: '曜石黑', cost: 5800, price: 6499, supplier: '华为省级总代', inTime: `${today} 09:15`, status: '在库', note: '批量调价测试机' },
-                { id: 'P1004', imei: '861234567890004', brand: '华为', model: 'Mate 70 Pro+', storage: '16GB+512GB', color: '墨韵黑', cost: 7850, price: 8499, supplier: '华为省级总代', inTime: `${yesterday} 11:30`, status: '已售', note: '' },
-                { id: 'P1005', imei: '869876543210005', brand: '小米', model: 'Xiaomi 15 Ultra', storage: '16GB+512GB', color: '经典黑银', cost: 6100, price: 6999, supplier: '小米授权分销', inTime: `${today} 09:20`, status: '在库', note: '含摄影套装' },
-                { id: 'P1015', imei: '869876543210015', brand: '小米', model: 'Xiaomi 15 Ultra', storage: '16GB+1TB', color: '松柏绿', cost: 6800, price: 7799, supplier: '小米授权分销', inTime: `${today} 09:25`, status: '在库', note: '批量调价测试机' },
-                { id: 'P1006', imei: '869876543210006', brand: '小米', model: 'Xiaomi 15 Pro', storage: '12GB+256GB', color: '岩石灰', cost: 4750, price: 5299, supplier: '小米授权分销', inTime: `${yesterday} 14:10`, status: '在库', note: '' },
-                { id: 'P1007', imei: '865544332211007', brand: 'vivo', model: 'X200 Pro', storage: '16GB+512GB', color: '宝石蓝', cost: 5100, price: 5799, supplier: 'vivo核心渠道', inTime: `${today} 09:40`, status: '在库', note: '' },
-                { id: 'P1008', imei: '865544332211008', brand: 'OPPO', model: 'Find X8 Pro', storage: '16GB+512GB', color: '漫步云端', cost: 5050, price: 5699, supplier: 'OPPO区域总代', inTime: `${yesterday} 16:00`, status: '待检修', note: '退货检测外屏' },
-                { id: 'P1009', imei: '863322114455009', brand: '荣耀', model: 'Magic7 Pro', storage: '16GB+512GB', color: '月影灰', cost: 5300, price: 5999, supplier: '荣耀渠道商', inTime: `${today} 10:05`, status: '在库', note: '' },
-                { id: 'P1010', imei: '356789123456010', brand: 'Apple', model: 'iPhone 16', storage: '256GB', color: '群青色', cost: 6150, price: 6999, supplier: '苹果官方直供', inTime: `${yesterday} 15:20`, status: '在库', note: '' }
-            ];
-
-            const orders = [
-                {
-                    id: 'SO' + Date.now().toString().slice(-6) + '1',
-                    phoneId: 'P1002',
-                    imei: '356789123456002',
-                    model: 'Apple iPhone 16 Pro Max (512GB 原色钛金属)',
-                    customer: '陈先生',
-                    phone: '13812345678',
-                    cost: 10850,
-                    amount: 11800,
-                    profit: 950,
-                    payment: '微信支付',
-                    status: '已完成',
-                    date: today,
-                    time: `${today} 10:45`,
-                    note: '老客户优惠199元'
-                },
-                {
-                    id: 'SO' + Date.now().toString().slice(-6) + '2',
-                    phoneId: 'P1004',
-                    imei: '861234567890004',
-                    model: '华为 Mate 70 Pro+ (16GB+512GB 墨韵黑)',
-                    customer: '林女士',
-                    phone: '13987654321',
-                    cost: 7850,
-                    amount: 8499,
-                    profit: 649,
-                    payment: '支付宝',
-                    status: '已完成',
-                    date: today,
-                    time: `${today} 11:30`,
-                    note: '送原装保护壳'
+        /* ==================== 密码哈希 ==================== */
+        // 同步 SHA-256（渲染进程无 Node crypto，且需同步校验登录）
+        function sha256Hex(input) {
+            const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+            const bytes = new TextEncoder().encode(input);
+            const bitLen = bytes.length * 8;
+            const padded = new Uint8Array((((bytes.length + 9 + 63) >> 6) << 6));
+            padded.set(bytes); padded[bytes.length] = 0x80;
+            const view = new DataView(padded.buffer);
+            view.setUint32(padded.length - 4, bitLen >>> 0);
+            view.setUint32(padded.length - 8, Math.floor(bitLen / 4294967296));
+            let h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+            const w = new Uint32Array(64);
+            const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+            for (let block = 0; block < padded.length; block += 64) {
+                for (let i = 0; i < 16; i++) w[i] = view.getUint32(block + i * 4);
+                for (let i = 16; i < 64; i++) {
+                    const s0 = rotr(w[i-15],7) ^ rotr(w[i-15],18) ^ (w[i-15] >>> 3);
+                    const s1 = rotr(w[i-2],17) ^ rotr(w[i-2],19) ^ (w[i-2] >>> 10);
+                    w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
                 }
-            ];
-
-            const logs = [
-                { id: 'L101', type: '入库', refId: 'P1009', desc: '荣耀 Magic7 Pro (863322114455009)', amount: -5300, profit: 0, target: '荣耀渠道商', date: today, time: `${today} 10:05`, note: '新机入库' },
-                { id: 'L102', type: '销售', refId: orders[0].id, desc: orders[0].model, amount: 11800, profit: 950, target: '陈先生', date: today, time: `${today} 10:45`, note: '微信支付' },
-                { id: 'L103', type: '销售', refId: orders[1].id, desc: orders[1].model, amount: 8499, profit: 649, target: '林女士', date: today, time: `${today} 11:30`, note: '支付宝' },
-                { id: 'L104', type: '退货', refId: 'SO998012', desc: 'OPPO Find X8 Pro (865544332211008)', amount: -5699, profit: -649, target: '王先生', date: yesterday, time: `${yesterday} 16:00`, note: '七天无理由，转待检修' }
-            ];
-
-            return { phones, orders, logs };
+                let [a,b,c,d,e,f,g,hh] = h;
+                for (let i = 0; i < 64; i++) {
+                    const S1 = rotr(e,6) ^ rotr(e,11) ^ rotr(e,25);
+                    const ch = (e & f) ^ (~e & g);
+                    const t1 = (hh + S1 + ch + K[i] + w[i]) >>> 0;
+                    const S0 = rotr(a,2) ^ rotr(a,13) ^ rotr(a,22);
+                    const maj = (a & b) ^ (a & c) ^ (b & c);
+                    const t2 = (S0 + maj) >>> 0;
+                    hh=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+                }
+                h = h.map((v, i) => (v + [a,b,c,d,e,f,g,hh][i]) >>> 0);
+            }
+            return h.map(v => v.toString(16).padStart(8, '0')).join('');
+        }
+        const PASSWORD_ITERATIONS = 10000;
+        function hashPassword(password) {
+            const saltBytes = new Uint8Array(16);
+            crypto.getRandomValues(saltBytes);
+            const salt = [...saltBytes].map(b => b.toString(16).padStart(2, '0')).join('');
+            let digest = sha256Hex(salt + ':' + password);
+            for (let i = 1; i < PASSWORD_ITERATIONS; i++) digest = sha256Hex(digest + ':' + salt);
+            return `sha256$${PASSWORD_ITERATIONS}$${salt}$${digest}`;
+        }
+        function verifyPassword(user, password) {
+            if (!user || !user.passwordHash) return false;
+            const parts = String(user.passwordHash).split('$');
+            if (parts.length !== 4 || parts[0] !== 'sha256') return false;
+            const iterations = parseInt(parts[1], 10) || PASSWORD_ITERATIONS;
+            let digest = sha256Hex(parts[2] + ':' + password);
+            for (let i = 1; i < iterations; i++) digest = sha256Hex(digest + ':' + parts[2]);
+            return digest === parts[3];
+        }
+        function setUserPassword(user, password) {
+            user.passwordHash = hashPassword(password);
+            delete user.password;
+            delete user.mustChangePassword;
         }
 
         /* ==================== LocalStorage 数据读写 ==================== */
+        function readStoredJson(key, fallback) {
+            try { const raw = localStorage.getItem(key); return raw === null ? fallback : JSON.parse(raw); }
+            catch (_) { return fallback; }
+        }
         function initStorage() {
-            if (!localStorage.getItem(STORAGE_KEYS.AUTH)) {
-                localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify({ username: 'admin', password: '123456' }));
+            // 账号：存量明文密码迁移为哈希；仍用初始密码的管理员强制改密；全新安装不预置账号
+            let users = readStoredJson(STORAGE_KEYS.USERS, null);
+            if (!Array.isArray(users) || users.length === 0) {
+                const legacyAuth = readStoredJson(STORAGE_KEYS.AUTH, null);
+                if (legacyAuth && legacyAuth.password) {
+                    users = [{
+                        username: legacyAuth.username || 'admin', password: legacyAuth.password,
+                        role: 'admin', active: true,
+                        permissions: ['dashboard', 'inventory', 'inventory_edit', 'inventory_delete', 'purchase', 'sale', 'return', 'exchange', 'finance']
+                    }];
+                } else {
+                    users = [];
+                }
             }
-            if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
-                const legacyAuth = JSON.parse(localStorage.getItem(STORAGE_KEYS.AUTH) || '{\"username\":\"admin\",\"password\":\"123456\"}');
-                const allPermissions = ['dashboard', 'inventory', 'purchase', 'sale', 'return', 'exchange', 'finance'];
-                localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify([{
-                    username: legacyAuth.username || 'admin', password: legacyAuth.password || '123456',
-                    role: 'admin', active: true, permissions: allPermissions
-                }]));
+            let changed = false;
+            users.forEach(user => {
+                if (user.password !== undefined) {
+                    if (user.role === 'admin' && user.password === '123456') user.mustChangePassword = true;
+                    user.passwordHash = hashPassword(String(user.password));
+                    delete user.password;
+                    changed = true;
+                }
+            });
+            if (changed || localStorage.getItem(STORAGE_KEYS.USERS) === null) {
+                localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
             }
-            if (!localStorage.getItem(STORAGE_KEYS.PHONES)) {
-                const def = getDefaultData();
-                localStorage.setItem(STORAGE_KEYS.PHONES, JSON.stringify(def.phones));
-                localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(def.orders));
-                localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(def.logs));
-            }
+            localStorage.removeItem(STORAGE_KEYS.AUTH);
+            // 业务数据：全新安装为空，不再预置演示数据；存量数据原样保留
+            [STORAGE_KEYS.PHONES, STORAGE_KEYS.ORDERS, STORAGE_KEYS.LOGS].forEach(key => {
+                if (localStorage.getItem(key) === null) localStorage.setItem(key, '[]');
+            });
         }
 
         const db = {
@@ -1181,8 +1201,6 @@
             saveOrders: (data) => localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(data)),
             getLogs: () => JSON.parse(localStorage.getItem(STORAGE_KEYS.LOGS) || '[]'),
             saveLogs: (data) => localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(data)),
-            getAuth: () => JSON.parse(localStorage.getItem(STORAGE_KEYS.AUTH) || '{"username":"admin","password":"123456"}'),
-            saveAuth: (data) => localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(data)),
             getUsers: () => JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]'),
             saveUsers: (data) => localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(data))
         };
@@ -1297,18 +1315,74 @@
             if (passwordCard) passwordCard.classList.toggle('hidden', user.role !== 'admin');
         }
 
+        let authMode = 'login'; // login | setup（首次创建管理员）| change（初始密码强制修改）
+        let pendingChangeUser = null;
+        function prepareAuthView() {
+            const users = db.getUsers();
+            authMode = users.length === 0 ? 'setup' : 'login';
+            pendingChangeUser = null;
+            document.getElementById('login-confirm-wrap').classList.toggle('hidden', authMode !== 'setup');
+            document.getElementById('login-username').disabled = false;
+            document.getElementById('login-password').value = '';
+            document.getElementById('login-confirm').value = '';
+            document.getElementById('login-subtitle').textContent = authMode === 'setup'
+                ? '首次使用，请创建管理员账号' : '专业IMEI串号级数码零售管理系统';
+            document.getElementById('login-hint').textContent = authMode === 'setup'
+                ? '请设置管理员账号和密码（至少 8 位），之后用它登录系统。' : '请使用管理员分配的账号登录。';
+            document.getElementById('login-submit').innerHTML = authMode === 'setup'
+                ? '创建管理员并进入系统 <i class="fa-solid fa-arrow-right ml-1.5"></i>'
+                : '安全登录系统 <i class="fa-solid fa-arrow-right ml-1.5"></i>';
+            if (authMode === 'setup' && !document.getElementById('login-username').value) {
+                document.getElementById('login-username').value = 'admin';
+            }
+        }
+        function enterApp(user) {
+            sessionStorage.setItem(STORAGE_KEYS.SESSION, user.username);
+            document.getElementById('login-password').value = '';
+            document.getElementById('login-confirm').value = '';
+            showApp();
+            showToast(`欢迎回来，${user.username}！`, 'success');
+        }
         document.getElementById('login-form').addEventListener('submit', function(e) {
             e.preventDefault();
             const userName = document.getElementById('login-username').value.trim();
             const password = document.getElementById('login-password').value;
-            const user = db.getUsers().find(item => item.username === userName && item.password === password && item.active !== false);
-            if (user) {
-                sessionStorage.setItem(STORAGE_KEYS.SESSION, user.username);
-                showApp();
-                showToast(`欢迎回来，${user.username}！`, 'success');
-            } else {
-                showToast('账号或密码错误，或该账号已停用', 'error');
+            const confirm = document.getElementById('login-confirm').value;
+            if (authMode === 'setup' || authMode === 'change') {
+                if (password.length < 8) return showToast('管理员密码至少需要 8 位', 'error');
+                if (password === '123456') return showToast('不能使用初始密码 123456', 'error');
+                if (password !== confirm) return showToast('两次输入的密码不一致', 'error');
+                if (authMode === 'setup') {
+                    if (!/^[a-zA-Z0-9_\-\u4e00-\u9fa5]{3,24}$/.test(userName)) return showToast('账号需为3-24位字母、数字、下划线、短横线或中文', 'error');
+                    const admin = { username: userName, role: 'admin', active: true, permissions: ALL_MODULES.slice() };
+                    setUserPassword(admin, password);
+                    db.saveUsers([admin]);
+                    prepareAuthView();
+                    return enterApp(admin);
+                }
+                const users = db.getUsers();
+                const target = users.find(item => item.username === pendingChangeUser);
+                if (!target) { prepareAuthView(); return showToast('账号状态已变化，请重新登录', 'error'); }
+                setUserPassword(target, password);
+                db.saveUsers(users);
+                prepareAuthView();
+                return enterApp(target);
             }
+            const user = db.getUsers().find(item => item.username === userName && item.active !== false && verifyPassword(item, password));
+            if (!user) return showToast('账号或密码错误，或该账号已停用', 'error');
+            if (user.mustChangePassword) {
+                authMode = 'change';
+                pendingChangeUser = user.username;
+                document.getElementById('login-username').disabled = true;
+                document.getElementById('login-confirm-wrap').classList.remove('hidden');
+                document.getElementById('login-password').value = '';
+                document.getElementById('login-confirm').value = '';
+                document.getElementById('login-subtitle').textContent = '请修改初始密码';
+                document.getElementById('login-hint').textContent = '检测到仍在使用初始密码，为保障数据安全，请设置新密码（至少 8 位）后进入系统。';
+                document.getElementById('login-submit').innerHTML = '设置新密码并进入系统 <i class="fa-solid fa-arrow-right ml-1.5"></i>';
+                return;
+            }
+            enterApp(user);
         });
 
         function logout() {
@@ -1316,6 +1390,7 @@
                 sessionStorage.removeItem(STORAGE_KEYS.SESSION);
                 document.getElementById('app-view').classList.add('hidden');
                 document.getElementById('login-view').classList.remove('hidden');
+                prepareAuthView();
                 showToast('已安全退出登录', 'info');
             });
         }
@@ -2808,21 +2883,22 @@
             const oldPwd = document.getElementById('pwd-old').value;
             const newPwd = document.getElementById('pwd-new').value;
             const confPwd = document.getElementById('pwd-confirm').value;
-            const auth = db.getAuth();
-
-            if (oldPwd !== auth.password) {
+            const users = db.getUsers();
+            const adminUser = users.find(user => user.username === sessionStorage.getItem(STORAGE_KEYS.SESSION) && user.role === 'admin')
+                || users.find(user => user.role === 'admin');
+            if (!adminUser || !verifyPassword(adminUser, oldPwd)) {
                 showToast('原密码输入不正确', 'error');
+                return;
+            }
+            if (newPwd.length < 8) {
+                showToast('新密码至少需要 8 位', 'error');
                 return;
             }
             if (newPwd !== confPwd) {
                 showToast('两次输入的新密码不一致', 'error');
                 return;
             }
-            auth.password = newPwd;
-            db.saveAuth(auth);
-            const users = db.getUsers();
-            const adminUser = users.find(user => user.role === 'admin');
-            if (adminUser) adminUser.password = newPwd;
+            setUserPassword(adminUser, newPwd);
             db.saveUsers(users);
             this.reset();
             showToast('管理员密码修改成功！', 'success');
@@ -2866,7 +2942,7 @@
             if (users.some(user => user.username.toLowerCase() === username.toLowerCase())) return showToast('该账号名称已存在', 'error');
             if (password.length < 6) return showToast('初始密码至少需要6位', 'error');
             const permissions = [...document.querySelectorAll('#new-user-permissions input:checked')].map(input => input.value);
-            users.push({ username, password, role: 'staff', active: true, permissions });
+            const newUser = { username, role: 'staff', active: true, permissions }; setUserPassword(newUser, password); users.push(newUser);
             db.saveUsers(users);
             this.reset();
             renderUserManagement();
@@ -2891,7 +2967,7 @@
             } else if (button.hasAttribute('data-reset-user-password')) {
                 const newPassword = card.querySelector('[data-reset-password]').value;
                 if (newPassword.length < 6) return showToast('请输入至少6位的新密码', 'error');
-                user.password = newPassword;
+                setUserPassword(user, newPassword);
                 db.saveUsers(users);
                 card.querySelector('[data-reset-password]').value = '';
                 showToast('子账号密码已重置', 'success');
@@ -2922,13 +2998,13 @@
         }
 
         function confirmResetData() {
-            openConfirm('重置演示数据', '确定要清空当前本地数据并恢复系统初始内置的演示数据吗？', () => {
-                const def = getDefaultData();
-                db.savePhones(def.phones);
-                db.saveOrders(def.orders);
-                db.saveLogs(def.logs);
+            openConfirm('清空业务数据', '确定要清空全部库存、订单与财务流水吗？账号将保留，此操作不可恢复，请先做好备份。', () => {
+                db.savePhones([]);
+                db.saveOrders([]);
+                db.saveLogs([]);
+                localStorage.removeItem(STORAGE_KEYS.PRODUCT_CATALOG);
                 renderDashboard();
-                showToast('已成功重置为初始演示数据！', 'success');
+                showToast('业务数据已清空', 'success');
             });
         }
 
@@ -2938,7 +3014,12 @@
             mergeExistingPhonesIntoPurchaseCatalog();
             renderPurchaseBrandSuggestions();
             renderPurchaseModelSuggestions();
-            if (sessionStorage.getItem(STORAGE_KEYS.SESSION)) {
+            prepareAuthView();
+            const sessionUser = getCurrentUser();
+            if (sessionUser && sessionUser.mustChangePassword) {
+                sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+                showToast('检测到仍在使用初始密码，请登录后修改', 'warning');
+            } else if (sessionUser) {
                 showApp();
             }
         });
