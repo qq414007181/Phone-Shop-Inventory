@@ -1,0 +1,10 @@
+const {contextBridge,ipcRenderer}=require('electron');
+contextBridge.exposeInMainWorld('desktopUpdater',{check:()=>ipcRenderer.invoke('app:check'),download:()=>ipcRenderer.invoke('app:download'),install:()=>ipcRenderer.invoke('app:install'),getVersion:()=>ipcRenderer.invoke('app:version'),onStatus:cb=>{const fn=(_e,v)=>cb(v);ipcRenderer.on('update-status',fn);return()=>ipcRenderer.removeListener('update-status',fn);}});
+window.addEventListener('DOMContentLoaded',()=>{
+ const style=document.createElement('style');style.textContent='#desktop-update-widget{position:fixed;right:16px;bottom:14px;z-index:2147483647;font:13px Arial;color:#1f2937}#desktop-update-widget button{border:0;border-radius:7px;padding:8px 12px;margin-left:6px;background:#2563eb;color:white;cursor:pointer}#desktop-update-widget .panel{display:none;min-width:270px;max-width:360px;padding:12px;background:white;border:1px solid #d1d5db;border-radius:10px;box-shadow:0 5px 24px #0002;margin-bottom:8px}';document.head.appendChild(style);
+ const root=document.createElement('div');root.id='desktop-update-widget';root.innerHTML='<div class="panel"><div class="msg"></div><div class="actions" style="margin-top:8px"></div></div><button class="check">检查更新</button>';document.body.appendChild(root);
+ const panel=root.querySelector('.panel'),msg=root.querySelector('.msg'),actions=root.querySelector('.actions');
+ const show=(s,buttons=[])=>{panel.style.display='block';msg.textContent=s;actions.replaceChildren();buttons.forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;actions.appendChild(b);});};
+ root.querySelector('.check').onclick=()=>window.desktopUpdater.check();
+ window.desktopUpdater.onStatus(s=>{if(s.state==='available')show('发现新版本 '+s.version+'，是否下载？',[['下载更新',()=>window.desktopUpdater.download()],['稍后',()=>panel.style.display='none']]);else if(s.state==='downloaded')show('更新已下载，是否重启安装？',[['立即重启',()=>window.desktopUpdater.install()],['稍后',()=>panel.style.display='none']]);else if(['checking','downloading','error','none','dev'].includes(s.state))show(s.message||'在线更新');});
+});
