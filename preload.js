@@ -22,13 +22,13 @@ contextBridge.exposeInMainWorld('desktopUpdater', {
 
 window.addEventListener('DOMContentLoaded', () => {
   const style = document.createElement('style');
-  style.textContent = \`
+  style.textContent = `
     #desktop-update-widget{position:fixed;right:16px;bottom:14px;z-index:2147483647;font:13px Arial;color:#1f2937}
     #desktop-update-widget button{border:0;border-radius:7px;padding:8px 11px;margin:4px 4px 0 0;background:#2563eb;color:white;cursor:pointer}
     #desktop-update-widget button.secondary{background:#475569}
     #desktop-update-widget .panel{display:none;min-width:280px;max-width:390px;max-height:55vh;overflow:auto;padding:12px;background:white;border:1px solid #d1d5db;border-radius:10px;box-shadow:0 5px 24px #0002;margin-bottom:8px;white-space:pre-wrap;line-height:1.55}
     #desktop-update-widget .toolbar{display:flex;gap:4px;flex-wrap:wrap}
-  \`;
+  `;
   document.head.appendChild(style);
   const root = document.createElement('div');
   root.id = 'desktop-update-widget';
@@ -46,7 +46,7 @@ window.addEventListener('DOMContentLoaded', () => {
   root.querySelector('.backup').onclick = async () => {
     show('正在创建本地加密备份…');
     const result = await window.desktopUpdater.backup();
-    if (result.ok) show('本地加密备份成功。\\n' + result.file, [['打开备份文件夹', () => window.desktopUpdater.openBackups()]]);
+    if (result.ok) show('本地加密备份成功。\n' + result.file, [['打开备份文件夹', () => window.desktopUpdater.openBackups()]]);
     else show('备份失败：' + (result.message || '未知错误'));
   };
   root.querySelector('.cloud').onclick = async () => {
@@ -60,12 +60,12 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!result.ok) return show('设置失败：' + (result.message || '未知错误'));
     show('OneDrive 备份目录已设置。正在创建第一份加密备份…');
     const backup = await window.desktopUpdater.cloudBackupNow();
-    show(backup.ok ? 'OneDrive 首次加密备份成功。\\n' + backup.file + '\\n后续将每日备份，并检测数据变更。' : '设置完成，但首次备份失败：' + (backup.message || '未知错误'));
+    show(backup.ok ? 'OneDrive 首次加密备份成功。\n' + backup.file + '\n后续将每日备份，并检测数据变更。' : '设置完成，但首次备份失败：' + (backup.message || '未知错误'));
   };
   root.querySelector('.cloud-now').onclick = async () => {
     show('正在创建 OneDrive 加密备份…');
     const result = await window.desktopUpdater.cloudBackupNow();
-    show(result.ok ? 'OneDrive 加密备份成功。\\n' + result.file : '云备份失败：' + (result.message || '未知错误'));
+    show(result.ok ? 'OneDrive 加密备份成功。\n' + result.file : '云备份失败：' + (result.message || '未知错误'));
   };
   root.querySelector('.restore').onclick = async () => {
     const password = window.prompt('请输入创建该备份时设置的独立备份密码：');
@@ -78,8 +78,8 @@ window.addEventListener('DOMContentLoaded', () => {
   };
   root.querySelector('.history').onclick = async () => {
     const rows = await window.desktopUpdater.history();
-    const content = rows.length ? rows.map(row => new Date(row.time).toLocaleString() + ' · ' + row.message).join('\\n') : '暂时没有更新记录';
-    show('更新记录（最近12条）\\n' + content, [['打开本地备份文件夹', () => window.desktopUpdater.openBackups()]]);
+    const content = rows.length ? rows.map(row => new Date(row.time).toLocaleString() + ' · ' + row.message).join('\n') : '暂时没有更新记录';
+    show('更新记录（最近12条）\n' + content, [['打开本地备份文件夹', () => window.desktopUpdater.openBackups()]]);
   };
   window.desktopUpdater.onStatus(status => {
     if (status.state === 'available') show('发现新版本 ' + status.version + '，是否下载？', [
