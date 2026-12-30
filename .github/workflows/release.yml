@@ -5,6 +5,7 @@ on:
       - main
     paths:
       - 'package.json'
+      - '.github/workflows/release.yml'
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,10 +14,28 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm install
+      - name: Create version tag before publishing
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          $tag = "v$version"
+          git fetch origin --tags
+          $existingTag = git tag --list $tag
+          if (-not $existingTag) {
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag $tag
+            git push origin $tag
+            Write-Host "Created and pushed tag $tag"
+          } else {
+            Write-Host "Tag $tag already exists; using existing tag."
+          }
       - name: Build and publish installer
         run: npm run publish:win
         env:
