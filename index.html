@@ -193,6 +193,48 @@
         </div>
     </div>
 
+    <!-- 系统操作步骤演示弹窗 -->
+    <div id="operation-demo-modal" class="fixed inset-0 z-[96] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" onclick="if(event.target===this) closeOperationDemo()">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto fade-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/80">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-route text-indigo-600 mr-2"></i>系统操作步骤演示</h3>
+                    <p id="operation-demo-progress-text" class="text-xs text-slate-500 mt-1">第 1 / 7 步</p>
+                </div>
+                <button type="button" onclick="closeOperationDemo()" class="text-slate-400 hover:text-slate-700 w-9 h-9 rounded-xl flex items-center justify-center hover:bg-slate-200/60 transition" aria-label="关闭演示">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="h-1.5 bg-slate-100"><div id="operation-demo-progress-bar" class="h-full bg-gradient-to-r from-blue-600 to-indigo-600 transition-all" style="width:14.28%"></div></div>
+            <div class="p-6 sm:p-8">
+                <div class="flex items-start gap-4">
+                    <div id="operation-demo-icon" class="w-14 h-14 shrink-0 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h4 id="operation-demo-title" class="text-xl font-bold text-slate-900"></h4>
+                        <p id="operation-demo-summary" class="text-sm text-slate-500 leading-relaxed mt-1"></p>
+                    </div>
+                </div>
+                <ol id="operation-demo-details" class="mt-6 space-y-3"></ol>
+                <div id="operation-demo-note" class="mt-6 p-4 rounded-2xl bg-amber-50 border border-amber-100 text-sm text-amber-800 leading-relaxed"></div>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-6 py-4 border-t border-slate-100 bg-slate-50/80">
+                <button type="button" id="operation-demo-prev" onclick="moveOperationDemo(-1)" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed">
+                    <i class="fa-solid fa-chevron-left mr-1.5"></i>上一步
+                </button>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button type="button" id="operation-demo-go" onclick="goOperationDemoPage()" class="px-4 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed">
+                        <i class="fa-solid fa-arrow-up-right-from-square mr-1.5"></i><span>去对应页面</span>
+                    </button>
+                    <button type="button" id="operation-demo-next" onclick="moveOperationDemo(1)" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm">
+                        下一步<i class="fa-solid fa-chevron-right ml-1.5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="sales-report-preview-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl h-[92vh] flex flex-col overflow-hidden">
             <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
@@ -298,6 +340,54 @@
 
                 <!-- 1. 经营概览（仪表盘） -->
                 <section id="page-dashboard" class="page-section space-y-6 fade-in">
+                    <!-- 系统公告与操作步骤演示 -->
+                    <div class="grid grid-cols-1 xl:grid-cols-5 gap-4 sm:gap-5">
+                        <div class="xl:col-span-3 rounded-3xl p-5 sm:p-6 text-white shadow-lg shadow-blue-600/20 bg-gradient-to-br from-blue-700 via-indigo-700 to-slate-900 overflow-hidden relative">
+                            <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10"></div>
+                            <div class="relative">
+                                <div class="flex flex-wrap items-center justify-between gap-3">
+                                    <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
+                                    <div class="flex items-center gap-2 text-xs">
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.15</span>
+                                        <span id="announcement-date" class="text-blue-100">2026-12-31</span>
+                                    </div>
+                                </div>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">首页公告与操作演示上线</h4>
+                                <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
+                                <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
+                                    <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
+                                    <div class="mt-3 flex flex-col gap-2">
+                                        <input id="onedrive-download-url" type="text" readonly value="https://www.microsoft.com/microsoft-365/onedrive/download" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-950/30 border border-white/15 text-sm text-white focus:outline-none">
+                                        <div class="flex flex-wrap gap-2">
+                                            <a href="https://www.microsoft.com/microsoft-365/onedrive/download" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-white text-blue-700 hover:bg-blue-50 text-sm font-semibold whitespace-nowrap"><i class="fa-solid fa-download mr-1.5"></i>打开下载页面</a>
+                                            <button type="button" onclick="copyOneDriveDownloadUrl()" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-sm font-medium whitespace-nowrap"><i class="fa-solid fa-copy mr-1.5"></i>复制地址</button>
+                                        </div>
+                                    </div>
+                                    <p class="text-xs text-blue-100 leading-relaxed mt-3">Windows 11 通常已预装 OneDrive；如电脑没有，请从微软官方页面下载安装并登录，然后点软件右下角「设置 OneDrive」选择备份文件夹。</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="xl:col-span-2 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-900 flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-route"></i></span>系统操作步骤演示</h3>
+                                    <p class="text-xs text-slate-500 leading-relaxed mt-2">从首次登录、云备份到入库、销售和恢复数据，按顺序带你走完常用流程。</p>
+                                </div>
+                                <button type="button" onclick="openOperationDemo(0)" class="shrink-0 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm"><i class="fa-solid fa-play mr-1.5"></i>开始演示</button>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-5 text-sm">
+                                <button type="button" onclick="openOperationDemo(0)" class="text-left px-3.5 py-3 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-100 transition"><span class="font-bold text-indigo-600 mr-2">1</span>创建管理员与登录</button>
+                                <button type="button" onclick="openOperationDemo(1)" class="text-left px-3.5 py-3 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-100 transition"><span class="font-bold text-indigo-600 mr-2">2</span>设置 OneDrive 备份</button>
+                                <button type="button" onclick="openOperationDemo(2)" class="text-left px-3.5 py-3 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-100 transition"><span class="font-bold text-indigo-600 mr-2">3</span>采购入库</button>
+                                <button type="button" onclick="openOperationDemo(3)" class="text-left px-3.5 py-3 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-100 transition"><span class="font-bold text-indigo-600 mr-2">4</span>库存查询与调价</button>
+                                <button type="button" onclick="openOperationDemo(4)" class="text-left px-3.5 py-3 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-100 transition"><span class="font-bold text-indigo-600 mr-2">5</span>销售开单与打印</button>
+                                <button type="button" onclick="openOperationDemo(5)" class="text-left px-3.5 py-3 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-100 transition"><span class="font-bold text-indigo-600 mr-2">6</span>退货换货与财务</button>
+                                <button type="button" onclick="openOperationDemo(6)" class="text-left px-3.5 py-3 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-100 transition sm:col-span-2"><span class="font-bold text-indigo-600 mr-2">7</span>检查更新、备份与恢复</button>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- 核心指标卡片 -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
                         <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
@@ -1603,8 +1693,177 @@
             document.getElementById('sidebar-overlay').classList.toggle('hidden');
         }
 
+        /* ==================== 首页系统公告与操作演示 ==================== */
+        const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
+        const SYSTEM_ANNOUNCEMENTS = [
+            {
+                version: '1.0.15',
+                date: '2026-12-31',
+                title: '首页公告与操作演示上线',
+                items: [
+                    '首页新增系统公告，显示当前版本更新内容和 OneDrive 官方下载地址。',
+                    '首页新增系统操作步骤演示，可分步查看并跳转到对应功能页面。',
+                    '系统设置支持修改管理员账号名，修改后旧账号名立即失效，密码保持不变。',
+                    '应用图标已更新为蓝青版；如桌面图标未刷新，可删除旧快捷方式后重启电脑再重新创建。'
+                ]
+            },
+            {
+                version: '1.0.14',
+                date: '2026-12-31',
+                title: '管理员账号修改功能上线',
+                items: [
+                    '系统设置新增「修改管理员账号」，输入当前密码确认后即可修改账号名。',
+                    '改名后当前登录状态、用户列表和记住的账号会同步更新。'
+                ]
+            }
+        ];
+        const OPERATION_DEMO_STEPS = [
+            {
+                icon: 'fa-user-shield', title: '首次创建管理员与登录', page: 'settings', pageLabel: '去系统设置',
+                summary: '一台电脑只有一个最高权限管理员，店员使用管理员创建的子账号登录。',
+                details: ['首次打开软件时，设置 3–24 位管理员账号。', '设置至少 8 位管理员密码，并再次输入确认。', '点击「创建管理员并进入系统」；以后可用「记住账号密码」方便登录。', '管理员可在系统设置中创建店员子账号并分配权限。'],
+                note: '管理员账号名可在系统设置中修改，但旧账号名修改后立即失效；请妥善保存管理员密码。'
+            },
+            {
+                icon: 'fa-cloud-arrow-up', title: '下载并设置 OneDrive 备份', page: 'settings', pageLabel: '去系统设置',
+                summary: '先安装并登录 OneDrive，再把本系统的加密备份保存到 OneDrive 文件夹。',
+                details: ['如电脑没有 OneDrive，从系统公告中的微软官方地址下载安装。', '打开 OneDrive 并登录微软账号，等待同步文件夹准备完成。', '回到本软件，点击右下角「设置 OneDrive」。', '选择 OneDrive 中的备份文件夹，并设置至少 8 位独立备份密码。', '设置完成后点击「云端备份」，确认第一份加密备份成功。'],
+                note: '独立备份密码与登录密码不同，换电脑恢复数据时必须使用它；请不要把密码只存在这台电脑里。'
+            },
+            {
+                icon: 'fa-truck-ramp-box', title: '采购入库', page: 'purchase', pageLabel: '去采购入库',
+                summary: '每台手机按 IMEI 串号单独入库，库存和成本才不会串账。',
+                details: ['进入「采购入库」，填写品牌、型号、规格、颜色、进货价和供应商。', '逐台输入或扫描 15 位 IMEI 串号。', '确认无重复后提交入库。', '入库后到库存管理维护零售价，售价为 0 的机器开单前要先核对。'],
+                note: '系统会跳过已存在的重复串号；批量导入前建议先下载模板并检查串号列是否为文本格式。'
+            },
+            {
+                icon: 'fa-boxes-stacked', title: '库存查询与批量调价', page: 'inventory', pageLabel: '去库存管理',
+                summary: '按品牌、型号、颜色或 IMEI 快速找机，并可对同型号在库机器统一调价。',
+                details: ['进入「库存管理」，在搜索框输入品牌、型号、颜色或 IMEI。', '需要改单台信息时，点击该机器的编辑按钮。', '需要统一改价时，点击「批量调价」，选择品牌与型号。', '确认影响台数和新价格后再提交。'],
+                note: '批量调价只处理符合条件的在库机器；提交前请核对范围，避免把不同规格一起改错。'
+            },
+            {
+                icon: 'fa-cash-register', title: '销售开单与报表打印', page: 'sale', pageLabel: '去销售开单',
+                summary: '选择在库机器、填写实收金额后完成销售，库存状态会自动更新。',
+                details: ['进入「销售开单」，输入或扫描要出售机器的 IMEI。', '核对品牌、型号和串号，填写每台实收金额。', '填写客户信息后确认开单，并按需要打印销售凭证。', '销售报表可在财务页面调整列宽和总宽度，先预览再手动确认打印。'],
+                note: '开单前请再次核对 IMEI 与实物一致；已售机器不能重复加入销售单。'
+            },
+            {
+                icon: 'fa-rotate-left', title: '退货、换货与财务查看', page: 'return', pageLabel: '去销售退货',
+                summary: '退货和换货会同步修正库存与财务流水，处理后可在财务页面复核。',
+                details: ['退货时进入「销售退货」，选择原销售订单和机器。', '确认退款金额和机器退回后的状态，再提交。', '换货时进入「销售换货」，选择原机和替换机并核对差价。', '处理完成后到「财务流水报表」查看销售额、毛利和业务记录。'],
+                note: '退货、换货涉及金额和库存状态，提交前请核对原订单、串号和差价。'
+            },
+            {
+                icon: 'fa-cloud-arrow-down', title: '检查更新、备份与恢复', page: 'settings', pageLabel: '去系统设置',
+                summary: '右下角工具栏集中处理软件更新、本地备份、云端备份和数据恢复。',
+                details: ['点击「检查更新」，发现新版本后下载更新。', '下载完成后点击「备份并重启安装」，系统会先备份再安装。', '重要操作前可点击「本地备份」或「云端备份」。', '需要恢复时点击「恢复数据」，选择 .psbackup 加密备份并输入独立备份密码。'],
+                note: '恢复数据会替换当前业务数据，操作前务必先做一份当前数据备份，并确认选中的备份文件和密码正确。'
+            }
+        ];
+        let operationDemoIndex = 0;
+        async function renderSystemAnnouncement() {
+            const versionEl = document.getElementById('announcement-version');
+            const dateEl = document.getElementById('announcement-date');
+            const titleEl = document.getElementById('announcement-title');
+            const itemsEl = document.getElementById('announcement-items');
+            if (!versionEl || !dateEl || !titleEl || !itemsEl) return;
+            let currentVersion = SYSTEM_ANNOUNCEMENTS[0].version;
+            try {
+                if (window.desktopUpdater && window.desktopUpdater.getVersion) currentVersion = await window.desktopUpdater.getVersion();
+            } catch (_) {}
+            const announcement = SYSTEM_ANNOUNCEMENTS.find(item => item.version === currentVersion) || SYSTEM_ANNOUNCEMENTS[0];
+            versionEl.textContent = 'v' + currentVersion;
+            dateEl.textContent = announcement.date;
+            titleEl.textContent = announcement.version === currentVersion ? announcement.title : `v${announcement.version} ${announcement.title}`;
+            itemsEl.replaceChildren(...announcement.items.map(text => {
+                const li = document.createElement('li');
+                li.className = 'flex gap-2';
+                const icon = document.createElement('i');
+                icon.className = 'fa-solid fa-circle-check text-sky-200 mt-1 shrink-0';
+                const span = document.createElement('span');
+                span.textContent = text;
+                li.append(icon, span);
+                return li;
+            }));
+            const urlInput = document.getElementById('onedrive-download-url');
+            if (urlInput) urlInput.value = ONEDRIVE_DOWNLOAD_URL;
+        }
+        async function copyOneDriveDownloadUrl() {
+            try {
+                await navigator.clipboard.writeText(ONEDRIVE_DOWNLOAD_URL);
+                showToast('OneDrive 下载地址已复制', 'success');
+            } catch (_) {
+                const input = document.getElementById('onedrive-download-url');
+                if (input) { input.focus(); input.select(); }
+                showToast('复制失败，请长按或右键复制输入框中的地址', 'warning');
+            }
+        }
+        function canAccessOperationDemoPage(step) {
+            if (!step.page) return false;
+            return step.page === 'settings' ? isAdmin() : hasPagePermission(step.page);
+        }
+        function renderOperationDemo() {
+            const step = OPERATION_DEMO_STEPS[operationDemoIndex];
+            document.getElementById('operation-demo-progress-text').textContent = `第 ${operationDemoIndex + 1} / ${OPERATION_DEMO_STEPS.length} 步`;
+            document.getElementById('operation-demo-progress-bar').style.width = `${((operationDemoIndex + 1) / OPERATION_DEMO_STEPS.length) * 100}%`;
+            document.getElementById('operation-demo-icon').innerHTML = `<i class="fa-solid ${step.icon}"></i>`;
+            document.getElementById('operation-demo-title').textContent = step.title;
+            document.getElementById('operation-demo-summary').textContent = step.summary;
+            document.getElementById('operation-demo-details').replaceChildren(...step.details.map((text, index) => {
+                const li = document.createElement('li');
+                li.className = 'flex gap-3 text-sm text-slate-700 leading-relaxed';
+                const badge = document.createElement('span');
+                badge.className = 'w-6 h-6 shrink-0 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center mt-0.5';
+                badge.textContent = String(index + 1);
+                const span = document.createElement('span');
+                span.textContent = text;
+                li.append(badge, span);
+                return li;
+            }));
+            document.getElementById('operation-demo-note').textContent = step.note;
+            document.getElementById('operation-demo-prev').disabled = operationDemoIndex === 0;
+            const nextButton = document.getElementById('operation-demo-next');
+            nextButton.innerHTML = operationDemoIndex === OPERATION_DEMO_STEPS.length - 1 ? '完成演示<i class="fa-solid fa-check ml-1.5"></i>' : '下一步<i class="fa-solid fa-chevron-right ml-1.5"></i>';
+            const goButton = document.getElementById('operation-demo-go');
+            const canAccess = canAccessOperationDemoPage(step);
+            goButton.disabled = !canAccess;
+            goButton.querySelector('span').textContent = canAccess ? step.pageLabel : '当前账号无此页面权限';
+        }
+        function openOperationDemo(index = 0) {
+            operationDemoIndex = Math.min(Math.max(Number(index) || 0, 0), OPERATION_DEMO_STEPS.length - 1);
+            renderOperationDemo();
+            const modal = document.getElementById('operation-demo-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function closeOperationDemo() {
+            const modal = document.getElementById('operation-demo-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+        function moveOperationDemo(delta) {
+            if (delta > 0 && operationDemoIndex === OPERATION_DEMO_STEPS.length - 1) return closeOperationDemo();
+            operationDemoIndex = Math.min(Math.max(operationDemoIndex + delta, 0), OPERATION_DEMO_STEPS.length - 1);
+            renderOperationDemo();
+        }
+        function goOperationDemoPage() {
+            const step = OPERATION_DEMO_STEPS[operationDemoIndex];
+            if (!canAccessOperationDemoPage(step)) return showToast('当前账号没有访问该页面的权限，请联系管理员', 'error');
+            closeOperationDemo();
+            switchPage(step.page);
+        }
+        document.addEventListener('keydown', event => {
+            const modal = document.getElementById('operation-demo-modal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            if (event.key === 'Escape') closeOperationDemo();
+            if (event.key === 'ArrowRight') moveOperationDemo(1);
+            if (event.key === 'ArrowLeft') moveOperationDemo(-1);
+        });
+
         /* ==================== 1. 渲染仪表盘 ==================== */
         function renderDashboard() {
+            renderSystemAnnouncement();
             const phones = db.getPhones();
             const logs = db.getLogs();
             const today = getTodayStr(0);
