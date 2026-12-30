@@ -412,11 +412,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.21</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.22</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">POS 扫码与键盘操作优化</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">POS 结算区精简</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -970,7 +970,7 @@
                                         </div>
                                         <div class="flex items-center gap-2">
                                             <span class="w-24 shrink-0 text-sm font-medium text-slate-700"><i class="fa-solid fa-credit-card text-indigo-600 mr-1.5"></i>银行卡</span>
-                                            <input type="number" id="pos-pay-bank" min="0" step="0.01" value="0" data-pos-payment-amount="银行卡刷卡" oninput="updatePosSummary()" onkeydown="handlePosEnterNext(event, 'pos-received')" class="min-w-0 flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-right font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                            <input type="number" id="pos-pay-bank" min="0" step="0.01" value="0" data-pos-payment-amount="银行卡刷卡" oninput="updatePosSummary()" onkeydown="handlePosEnterNext(event, 'pos-note')" class="min-w-0 flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-right font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
                                             <button type="button" onclick="fillPosPaymentRemaining('银行卡刷卡')" class="shrink-0 px-3 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold">填剩余</button>
                                         </div>
                                     </div>
@@ -979,20 +979,7 @@
                                         <div class="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2.5"><span class="block text-xs text-slate-500">还差</span><strong id="pos-remaining" class="text-rose-600">¥0.00</strong></div>
                                     </div>
                                 </div>
-                                <div id="pos-cash-panel" class="rounded-2xl bg-amber-50 border border-amber-100 p-4 space-y-3">
-                                    <div class="flex items-center justify-between gap-3">
-                                        <label for="pos-received" class="text-sm font-semibold text-amber-900">现金实收</label>
-                                        <div class="flex items-center gap-1"><span class="text-amber-700">¥</span><input type="number" id="pos-received" min="0" step="0.01" value="0" oninput="updatePosSummary()" onkeydown="handlePosEnterNext(event, 'pos-note')" class="w-32 px-3 py-2.5 bg-white border border-amber-200 rounded-xl text-right text-lg font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400"></div>
-                                    </div>
-                                    <div class="grid grid-cols-4 gap-2">
-                                        <button type="button" onclick="setPosReceivedExact()" class="py-2 rounded-lg bg-white border border-amber-200 text-amber-800 text-xs font-semibold">正好</button>
-                                        <button type="button" onclick="addPosReceived(100)" class="py-2 rounded-lg bg-white border border-amber-200 text-amber-800 text-xs font-semibold">+100</button>
-                                        <button type="button" onclick="addPosReceived(500)" class="py-2 rounded-lg bg-white border border-amber-200 text-amber-800 text-xs font-semibold">+500</button>
-                                        <button type="button" onclick="addPosReceived(1000)" class="py-2 rounded-lg bg-white border border-amber-200 text-amber-800 text-xs font-semibold">+1000</button>
-                                    </div>
-                                    <div class="flex items-center justify-between"><span class="text-sm text-amber-800">现金找零</span><strong id="pos-change" class="text-2xl font-black text-amber-700">¥0.00</strong></div>
-                                    <p id="pos-payment-warning" class="hidden text-xs font-medium text-rose-600"></p>
-                                </div>
+                                <p id="pos-payment-warning" class="hidden text-xs font-medium text-rose-600"></p>
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">订单备注（选填）</label>
                                     <input type="text" id="pos-note" onkeydown="handlePosEnterNext(event, 'pos-checkout')" placeholder="如：赠送钢化膜、透明保护壳" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
@@ -1951,6 +1938,16 @@
         /* ==================== 首页系统公告与操作演示 ==================== */
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
+            {
+                version: '1.0.22',
+                date: '2026-12-31',
+                title: 'POS 结算区精简',
+                items: [
+                    '删除 POS 右侧结算收款中的「现金实收」和「现金找零」区域，右侧页面更简洁。',
+                    '组合支付中的现金金额仍可正常填写，并按现金金额直接结算，不再要求填写实收金额。',
+                    '右侧回车顺序调整为客户姓名、联系电话、微信支付、支付宝、现金、银行卡、订单备注、确认收款。'
+                ]
+            },
             {
                 version: '1.0.21',
                 date: '2026-12-31',
@@ -3326,7 +3323,6 @@
         }
         function clearPosPayments() {
             setPosPaymentsObject({});
-            document.getElementById('pos-received').value = '0';
             updatePosSummary();
         }
         function fillPosPaymentRemaining(method) {
@@ -3337,9 +3333,6 @@
             const otherCents = Math.round(totals.allocated * 100) - currentCents;
             const targetCents = Math.max(0, Math.round(totals.payable * 100) - otherCents);
             input.value = (targetCents / 100).toFixed(2);
-            if (method === '现金' && Number(document.getElementById('pos-received').value || 0) < targetCents / 100) {
-                document.getElementById('pos-received').value = (targetCents / 100).toFixed(2);
-            }
             updatePosSummary();
         }
         function getPosTotals() {
@@ -3354,7 +3347,7 @@
             const allocatedCents = Object.values(paymentCents).reduce((sum, value) => sum + value, 0);
             const cashCents = paymentCents['现金'] || 0;
             const nonCashCents = allocatedCents - cashCents;
-            const receivedCents = Math.round(Math.max(0, Number(document.getElementById('pos-received')?.value || 0)) * 100);
+            const receivedCents = cashCents;
             return {
                 count: selected.length,
                 subtotal: subtotalCents / 100,
@@ -3368,11 +3361,11 @@
                 overAllocated: Math.max(0, allocatedCents - payableCents) / 100,
                 cashAmount: cashCents / 100,
                 received: receivedCents / 100,
-                change: cashCents ? Math.max(0, receivedCents - cashCents) / 100 : 0,
+                change: 0,
                 discountTooLarge: discountCents > subtotalCents,
                 nonCashTooLarge: nonCashCents > payableCents,
                 paymentIncomplete: allocatedCents !== payableCents,
-                cashInsufficient: cashCents > 0 && receivedCents < cashCents
+                cashInsufficient: false
             };
         }
         function updatePosSummary() {
@@ -3394,20 +3387,19 @@
                 remainingEl.textContent = totals.overAllocated ? `多分配 ${formatMoney(totals.overAllocated)}` : formatMoney(totals.remaining);
                 remainingEl.className = totals.paymentIncomplete ? 'text-rose-600' : 'text-emerald-700';
             }
-            setText('pos-change', formatMoney(totals.change));
             const warning = document.getElementById('pos-payment-warning');
             if (warning) {
                 const message = totals.discountTooLarge ? '整单优惠不能大于成交合计。'
                     : totals.nonCashTooLarge ? '微信、支付宝和银行卡合计不能超过应收金额。'
                     : totals.overAllocated ? `组合支付多分配 ${formatMoney(totals.overAllocated)}，请调整。`
                     : totals.remaining ? `组合支付还差 ${formatMoney(totals.remaining)}。`
-                    : totals.cashInsufficient ? `现金实收不足，还差 ${formatMoney(totals.cashAmount - totals.received)}。` : '';
+                    : '';
                 warning.textContent = message;
                 warning.classList.toggle('hidden', !message);
             }
             const checkout = document.getElementById('pos-checkout');
             if (checkout) {
-                const invalid = !totals.count || totals.discountTooLarge || totals.paymentIncomplete || totals.nonCashTooLarge || totals.cashInsufficient;
+                const invalid = !totals.count || totals.discountTooLarge || totals.paymentIncomplete || totals.nonCashTooLarge;
                 checkout.setAttribute('aria-disabled', String(invalid));
                 checkout.classList.toggle('opacity-50', invalid);
                 checkout.classList.toggle('cursor-not-allowed', invalid);
@@ -3421,16 +3413,6 @@
             const payments = {};
             payments[payment] = totals.payable;
             setPosPaymentsObject(payments);
-            document.getElementById('pos-received').value = payment === '现金' ? totals.payable.toFixed(2) : '0';
-            updatePosSummary();
-        }
-        function setPosReceivedExact() {
-            document.getElementById('pos-received').value = getPosTotals().cashAmount.toFixed(2);
-            updatePosSummary();
-        }
-        function addPosReceived(amount) {
-            const input = document.getElementById('pos-received');
-            input.value = (Math.max(0, Number(input.value || 0)) + amount).toFixed(2);
             updatePosSummary();
         }
         function resetPosOrderForm() {
@@ -3438,7 +3420,6 @@
             activePosHeldOrderId = null;
             ['pos-customer', 'pos-phone-num', 'pos-note', 'pos-search'].forEach(id => document.getElementById(id).value = '');
             document.getElementById('pos-discount').value = '0';
-            document.getElementById('pos-received').value = '0';
             setPosPaymentsObject({});
             document.getElementById('pos-search-results').classList.add('hidden');
             renderPosCart();
@@ -3450,7 +3431,6 @@
             if (totals.discountTooLarge) return showToast('整单优惠不能大于成交合计', 'error');
             if (totals.nonCashTooLarge) return showToast('微信、支付宝和银行卡合计不能超过应收金额', 'error');
             if (totals.paymentIncomplete) return showToast(totals.remaining ? `组合支付还差 ${formatMoney(totals.remaining)}` : `组合支付多分配 ${formatMoney(totals.overAllocated)}`, 'error');
-            if (totals.cashInsufficient) return showToast('现金实收不足，请补足后再收款', 'error');
             const payments = Object.entries(totals.payments)
                 .filter(([, amount]) => amount > 0)
                 .map(([method, amount]) => ({ method, amount }));
@@ -3500,7 +3480,7 @@
                 note: document.getElementById('pos-note').value.trim(),
                 discount: Number(document.getElementById('pos-discount').value || 0),
                 payments: getPosPaymentsObject(),
-                cashReceived: Number(document.getElementById('pos-received').value || 0),
+                cashReceived: totals.cashAmount,
                 subtotal: totals.subtotal,
                 payable: totals.payable,
                 count: totals.count
@@ -3581,7 +3561,6 @@
             document.getElementById('pos-note').value = order.note || '';
             document.getElementById('pos-discount').value = Number(order.discount || 0).toFixed(2);
             setPosPaymentsObject(order.payments || {});
-            document.getElementById('pos-received').value = Number(order.cashReceived || 0).toFixed(2);
             closePosHeldOrders();
             switchPosWorkspacePage('pos');
             renderPosCart();
