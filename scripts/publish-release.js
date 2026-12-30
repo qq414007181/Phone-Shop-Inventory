@@ -38,7 +38,11 @@ if (uploaded.status !== 0) { console.error(`Failed to upload release assets: ${u
 const view = gh(['release', 'view', tag, '--repo', repo, '--json', 'assets']);
 if (view.status !== 0) { console.error(`Failed to verify release assets: ${view.stderr}`); process.exit(1); }
 const names = (JSON.parse(view.stdout).assets || []).map(a => a.name);
+const latestYml = fs.readFileSync(path.join(dist, 'latest.yml'), 'utf8');
+const ymlPath = (latestYml.match(/^path:\s*(.+)$/m) || [])[1]?.trim();
 const checks = [
+  [!!ymlPath && names.includes(ymlPath), `latest.yml path ${ymlPath} does not match any release asset; auto-update download would 404.`],
+  [!!ymlPath && names.includes(ymlPath + '.blockmap'), `Blockmap for ${ymlPath} is missing from release assets.`],
   [names.some(n => n.endsWith('.exe') && !n.includes('uninstaller')), 'Release installer EXE is missing.'],
   [names.some(n => n.endsWith('.exe.blockmap')), 'Release EXE blockmap is missing.'],
   [names.includes('latest.yml'), 'Release latest.yml is missing.']
