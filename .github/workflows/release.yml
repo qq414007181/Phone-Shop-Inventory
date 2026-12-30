@@ -27,31 +27,10 @@ jobs:
           node-version: 22
           cache: npm
       - name: Guard against same-version overwrite
-        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $false
-          $version = node -p "require('./package.json').version"
-          $tag = "v$version"
-          git fetch origin --tags
-          $tagExists = [bool](git tag --list $tag)
-          $releaseJson = gh release view $tag --repo "${{ github.repository }}" --json assets 2>$null
-          $releaseComplete = $false
-          if ($LASTEXITCODE -eq 0 -and $releaseJson) {
-            $names = @(($releaseJson | ConvertFrom-Json).assets | ForEach-Object { $_.name })
-            $hasExe = @($names | Where-Object { $_.EndsWith(".exe") -and -not $_.Contains("uninstaller") }).Count -ge 1
-            $hasBlockmap = @($names | Where-Object { $_.EndsWith(".exe.blockmap") }).Count -ge 1
-            $releaseComplete = $hasExe -and $hasBlockmap -and ($names -contains "latest.yml")
-          }
-          if ($releaseComplete) {
-            throw "Release $tag is already published with complete assets. Bump the version in package.json instead of overwriting it."
-          }
-          if ($tagExists -and $env:EVENT_NAME -eq 'push') {
-            throw "Tag $tag already exists but its release is incomplete. Bump the version, or run this workflow manually (workflow_dispatch) to complete the existing release."
-          }
-          Write-Host "Version guard passed for $tag (event: $env:EVENT_NAME)."
+        run: node scripts/release-guard.js
       - name: Syntax check
         run: node scripts/check-syntax.js
       - name: Install dependencies
@@ -85,30 +64,6 @@ jobs:
           }
           "RELEASE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Publish release assets sequentially
-        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $false
-          $tag = $env:RELEASE_TAG
-          $version = node -p "require('./package.json').version"
-          gh release view $tag --repo "${{ github.repository }}" *> $null
-          if ($LASTEXITCODE -ne 0) {
-            gh release create $tag --repo "${{ github.repository }}" --title "$version" --notes "智联手机店进销存管理系统 $version"
-            if ($LASTEXITCODE -ne 0) { throw "Failed to create GitHub Release $tag" }
-          }
-          $exe = Get-ChildItem dist -Filter "*.exe" | Where-Object { $_.Name -notlike "*uninstaller*" } | Select-Object -First 1
-          $blockmap = Get-ChildItem dist -Filter "*.exe.blockmap" | Select-Object -First 1
-          # --clobber is safe here: the guard step already refused to run when
-          # this version's release is complete, so this only completes an
-          # incomplete release or publishes a brand-new one.
-          gh release upload $tag $exe.FullName $blockmap.FullName "dist/latest.yml" --repo "${{ github.repository }}" --clobber
-          if ($LASTEXITCODE -ne 0) { throw "Failed to upload release assets." }
-          $assets = gh release view $tag --repo "${{ github.repository }}" --json assets | ConvertFrom-Json
-          $names = @($assets.assets | ForEach-Object { $_.name })
-          $publishedExe = @($names | Where-Object { $_.EndsWith(".exe") -and -not $_.Contains("uninstaller") })
-          $publishedBlockmap = @($names | Where-Object { $_.EndsWith(".exe.blockmap") })
-          if ($publishedExe.Count -lt 1) { throw "Release installer EXE is missing. Assets: $($names -join ", ")" }
-          if ($publishedBlockmap.Count -lt 1) { throw "Release EXE blockmap is missing. Assets: $($names -join ", ")" }
-          if ($names -notcontains "latest.yml") { throw "Release latest.yml is missing. Assets: $($names -join ", ")" }
-          Write-Host "Release assets verified: $($names -join ", ")"
+        run: node scripts/publish-release.js
