@@ -1,6 +1,10 @@
 name: Build and publish Windows installer
 on:
   push:
+    branches:
+      - main
+    paths:
+      - 'package.json'
     tags:
       - 'v*'
   workflow_dispatch:
