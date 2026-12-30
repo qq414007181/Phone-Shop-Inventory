@@ -4,7 +4,7 @@ const fs = require('fs/promises');
 const crypto = require('crypto');
 const { autoUpdater } = require('electron-updater');
 
-let win, available = false, downloaded = false, startupWarning = null;
+let win, available = false, downloaded = false, targetVersion = null, installing = false, startupWarning = null;
 let lastDataHash = null, lastChangeAt = 0, lastAutoBackupAt = 0;
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = false;
@@ -233,18 +233,25 @@ async function check() {
 }
 autoUpdater.on('checking-for-update', () => send('checking', { message: '正在检查更新…' }));
 autoUpdater.on('update-available', async info => {
-  available = true; await appendUpdateLog('available', '发现新版本 ' + info.version, { targetVersion: info.version });
+  available = true; downloaded = false; targetVersion = info.version;
+  await appendUpdateLog('available', '发现新版本 ' + info.version, { targetVersion: info.version });
   send('available', { version: info.version, message: '发现新版本 ' + info.version });
 });
 autoUpdater.on('update-not-available', async info => {
+  available = false; downloaded = false; targetVersion = null;
   await appendUpdateLog('current', '当前已是最新版本'); send('none', { version: info.version, message: '当前已是最新版本' });
 });
 autoUpdater.on('download-progress', progress => send('downloading', { percent: Math.round(progress.percent), message: '正在下载更新 ' + Math.round(progress.percent) + '%' }));
 autoUpdater.on('update-downloaded', async info => {
-  downloaded = true; await appendUpdateLog('downloaded', '更新包下载完成，等待安装', { targetVersion: info.version });
+  downloaded = true; targetVersion = info.version;
+  await appendUpdateLog('downloaded', '更新包下载完成，等待安装', { targetVersion: info.version });
   send('downloaded', { version: info.version, message: '更新已下载，安装前将自动备份数据' });
 });
-autoUpdater.on('error', async error => { await appendUpdateLog('error', '更新过程出错：' + error.message); send('error', { message: '更新出错：' + error.message }); });
+autoUpdater.on('error', async error => {
+  installing = false;
+  await appendUpdateLog('error', '更新过程出错：' + error.message);
+  send('error', { message: '更新出错：' + error.message });
+});
 
 ipcMain.handle('auth:remember-load', async () => {
   try {
@@ -273,18 +280,63 @@ ipcMain.handle('auth:remember-clear', async () => {
 ipcMain.handle('app:check', check);
 ipcMain.handle('app:download', async () => {
   if (!available) return { ok: false, message: '当前没有可下载的更新' };
+  if (downloaded && targetVersion) {
+    send('downloaded', { version: targetVersion, message: '更新已下载，安装前将自动备份数据' });
+    return { ok: true, alreadyDownloaded: true };
+  }
   try { await autoUpdater.downloadUpdate(); return { ok: true }; }
-  catch (e) { await appendUpdateLog('error', '下载更新失败：' + e.message); return { ok: false, message: e.message }; }
+  catch (e) {
+    downloaded = false;
+    await appendUpdateLog('error', '下载更新失败：' + e.message);
+    return { ok: false, message: e.message };
+  }
 });
 ipcMain.handle('app:install', async () => {
-  if (!downloaded) return { ok: false, message: '更新包尚未下载完成' };
+  if (!downloaded || !targetVersion) return { ok: false, message: '更新包尚未下载完成' };
+  if (installing) return { ok: false, message: '正在备份并准备安装，请勿重复点击' };
+  installing = true;
+
+  let backup;
   try {
-    const backup = await createLocalBackup('pre-update');
-    const pending = { fromVersion: app.getVersion(), toVersion: autoUpdater.updateInfo.version, backupFile: path.basename(backup.file), startedAt: new Date().toISOString() };
+    backup = await createLocalBackup('pre-update');
+  } catch (e) {
+    installing = false;
+    await appendUpdateLog('error', '升级前备份失败，已阻止安装：' + e.message);
+    return { ok: false, message: '升级前备份失败：' + e.message };
+  }
+
+  // electron-updater does not expose autoUpdater.updateInfo; the target
+  // version must come from the update-available/update-downloaded events.
+  // Reading the nonexistent property used to throw here, after the backup
+  // had already succeeded, and was misreported as a backup failure.
+  const pending = {
+    fromVersion: app.getVersion(),
+    toVersion: targetVersion,
+    backupFile: path.basename(backup.file),
+    startedAt: new Date().toISOString()
+  };
+  try {
     await fs.writeFile(pendingFile(), JSON.stringify(pending, null, 2), 'utf8');
     await appendUpdateLog('installing', '升级前备份完成，准备安装新版本', pending);
-    autoUpdater.quitAndInstall(false, true); return { ok: true, backupFile: backup.file };
-  } catch (e) { await appendUpdateLog('error', '升级前备份失败，已阻止安装：' + e.message); send('error', { message: '升级前备份失败，已取消安装：' + e.message }); return { ok: false, message: e.message }; }
+  } catch (e) {
+    // The data backup itself succeeded; failing to record pending-update
+    // metadata must not cancel an otherwise ready installation.
+    console.error('写入待安装更新记录失败：', e);
+  }
+
+  // Let the IPC response reach the panel before quitAndInstall closes the
+  // window. If launching the installer throws, report that separately from
+  // backup failure and allow another attempt.
+  setImmediate(() => {
+    try {
+      autoUpdater.quitAndInstall(false, true);
+    } catch (e) {
+      installing = false;
+      appendUpdateLog('error', '备份已完成，但启动安装失败：' + e.message);
+      send('error', { message: '备份已完成，但启动安装失败：' + e.message + '。请重试，或手动下载新版安装包覆盖安装。' });
+    }
+  });
+  return { ok: true, backupFile: backup.file, version: targetVersion };
 });
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('app:backup', async () => { try { return await createLocalBackup('manual'); } catch (e) { return { ok: false, message: e.message }; } });

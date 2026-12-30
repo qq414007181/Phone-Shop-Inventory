@@ -137,11 +137,25 @@ window.addEventListener('DOMContentLoaded', () => {
   };
   api.onStatus(status => {
     if (status.state === 'available') show('发现新版本 ' + status.version + '，是否下载？', [
-      ['下载更新', async () => { const result = await api.download(); if (!result.ok) show('下载失败：' + (result.message || '请稍后重试')); else show('已开始下载更新，请稍候…'); }],
+      ['下载更新', async () => {
+        show('正在准备下载更新…');
+        try {
+          const result = await api.download();
+          if (!result.ok) show('下载失败：' + (result.message || '请稍后重试'));
+          else if (!result.alreadyDownloaded) show('已开始下载更新，请稍候…');
+        } catch (error) { fail('下载失败：', error); }
+      }],
       ['稍后', () => panel.style.display = 'none', true]
     ]);
     else if (status.state === 'downloaded') show('更新包已下载。点击安装后会先自动创建本地加密备份。', [
-      ['备份并重启安装', async () => { show('正在备份数据并准备安装…'); const result = await api.install(); if (!result.ok) show('已取消安装：' + (result.message || '备份失败')); }],
+      ['备份并重启安装', async () => {
+        show('正在备份数据并准备安装…');
+        try {
+          const result = await api.install();
+          if (result.ok) show('数据备份完成，正在关闭软件并启动安装程序…');
+          else show('已取消安装：' + (result.message || '备份失败'));
+        } catch (error) { fail('启动安装失败：', error); }
+      }],
       ['稍后', () => panel.style.display = 'none', true]
     ]);
     else if (status.state === 'update-failed') show(status.message || '上次更新可能未成功，备份文件仍保留。', [['打开备份文件夹', () => api.openBackups()]]);
