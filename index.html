@@ -192,6 +192,11 @@
                     </button>
                 </form>
 
+                <div id="auth-switch-wrap" class="mt-5 text-center text-sm text-slate-500">
+                    <span id="auth-switch-text">还没有账号？</span>
+                    <button type="button" id="auth-switch-btn" onclick="toggleAuthMode()" class="font-semibold text-blue-600 hover:text-blue-700">注册新账号</button>
+                </div>
+
                 <div class="mt-6 p-3.5 rounded-xl bg-blue-50 border border-blue-100 text-center">
                     <p class="text-xs text-blue-700 font-medium">
                         <i class="fa-solid fa-circle-info mr-1"></i><span id="login-hint">请使用管理员分配的账号登录。</span>
@@ -439,11 +444,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.26</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.27</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">国内网络自动更新修复</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">登录注册与库存导入日期</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -1347,33 +1352,6 @@
                         </div>
                     </div>
 
-                    <!-- 修改管理员账号 -->
-                    <div id="admin-account-card" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-                        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70">
-                            <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-user-gear text-indigo-600 mr-2"></i>修改管理员账号</h3>
-                            <p class="text-xs text-slate-500 mt-1">只修改登录账号名，管理员密码保持不变；修改后旧账号名立即失效。</p>
-                        </div>
-                        <form id="admin-account-form" class="p-6 space-y-4">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">当前管理员账号</label>
-                                    <input type="text" id="admin-account-current" readonly autocomplete="username" class="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">新管理员账号</label>
-                                    <input type="text" id="admin-account-new" required minlength="3" maxlength="24" autocomplete="username" placeholder="3-24位字母、数字、下划线、短横线或中文" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">当前管理员密码</label>
-                                <input type="password" id="admin-account-password" required autocomplete="current-password" placeholder="请输入当前密码确认身份" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            </div>
-                            <div class="pt-2 flex justify-end">
-                                <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm">修改账号</button>
-                            </div>
-                        </form>
-                    </div>
-
                     <!-- 修改管理员密码 -->
                     <div id="admin-password-card" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70">
@@ -1676,14 +1654,12 @@
             });
             const userManagementCard = document.getElementById('user-management-card');
             const passwordCard = document.getElementById('admin-password-card');
-            const accountCard = document.getElementById('admin-account-card');
             if (userManagementCard) userManagementCard.classList.toggle('hidden', user.role !== 'admin');
             if (passwordCard) passwordCard.classList.toggle('hidden', user.role !== 'admin');
-            if (accountCard) accountCard.classList.toggle('hidden', user.role !== 'admin');
             updatePosWorkspaceBar();
         }
 
-        let authMode = 'login'; // login | setup（首次创建管理员）| change（初始密码强制修改）
+        let authMode = 'login'; // login | register（注册店员）| setup（首次注册管理员）| change（初始密码强制修改）
         let pendingChangeUser = null;
         let rememberedCredential = null;
         async function loadRememberedCredential() {
@@ -1722,27 +1698,45 @@
         document.getElementById('login-remember').addEventListener('change', function() {
             if (!this.checked) clearRememberedCredential();
         });
-        function prepareAuthView() {
+        function prepareAuthView(requestedMode) {
             const users = db.getUsers();
-            authMode = users.length === 0 ? 'setup' : 'login';
+            authMode = users.length === 0 ? 'setup' : (requestedMode === 'register' ? 'register' : 'login');
             pendingChangeUser = null;
-            document.getElementById('login-confirm-wrap').classList.toggle('hidden', authMode !== 'setup');
+            document.getElementById('login-confirm-wrap').classList.toggle('hidden', authMode === 'login');
             document.getElementById('login-remember-wrap').classList.toggle('hidden', authMode !== 'login');
             document.getElementById('login-username').disabled = false;
             document.getElementById('login-password').value = '';
             document.getElementById('login-remember').checked = false;
             applyRememberedCredential();
             document.getElementById('login-confirm').value = '';
-            document.getElementById('login-subtitle').textContent = authMode === 'setup'
-                ? '首次使用，请创建管理员账号' : '专业IMEI串号级数码零售管理系统';
-            document.getElementById('login-hint').textContent = authMode === 'setup'
-                ? '请设置管理员账号和密码（至少 8 位），之后用它登录系统。' : '请使用管理员分配的账号登录。';
-            document.getElementById('login-submit').innerHTML = authMode === 'setup'
-                ? '创建管理员并进入系统 <i class="fa-solid fa-arrow-right ml-1.5"></i>'
-                : '安全登录系统 <i class="fa-solid fa-arrow-right ml-1.5"></i>';
-            if (authMode === 'setup' && !document.getElementById('login-username').value) {
-                document.getElementById('login-username').value = 'admin';
+            const switchWrap = document.getElementById('auth-switch-wrap');
+            if (switchWrap) switchWrap.classList.toggle('hidden', authMode === 'setup');
+            if (authMode === 'setup') {
+                document.getElementById('login-subtitle').textContent = '首次使用，请注册管理员账号';
+                document.getElementById('login-hint').textContent = '首次注册的账号为管理员账号，请设置账号和至少 8 位密码。';
+                document.getElementById('login-submit').innerHTML = '注册管理员账号并进入系统 <i class="fa-solid fa-arrow-right ml-1.5"></i>';
+                if (!document.getElementById('login-username').value) document.getElementById('login-username').value = 'admin';
+            } else if (authMode === 'register') {
+                document.getElementById('login-subtitle').textContent = '注册新账号';
+                document.getElementById('login-hint').textContent = '注册成功后可直接登录使用；新账号默认为店员权限，管理员可在系统设置中调整。';
+                document.getElementById('login-submit').innerHTML = '注册并进入系统 <i class="fa-solid fa-arrow-right ml-1.5"></i>';
+                document.getElementById('auth-switch-text').textContent = '已有账号？';
+                document.getElementById('auth-switch-btn').textContent = '返回登录';
+            } else {
+                document.getElementById('login-subtitle').textContent = '专业IMEI串号级数码零售管理系统';
+                document.getElementById('login-hint').textContent = '请使用账号登录；没有账号可先注册新账号。';
+                document.getElementById('login-submit').innerHTML = '安全登录系统 <i class="fa-solid fa-arrow-right ml-1.5"></i>';
+                document.getElementById('auth-switch-text').textContent = '还没有账号？';
+                document.getElementById('auth-switch-btn').textContent = '注册新账号';
             }
+        }
+        function toggleAuthMode() {
+            if (db.getUsers().length === 0) return prepareAuthView();
+            prepareAuthView(authMode === 'register' ? 'login' : 'register');
+            document.getElementById('login-username').value = '';
+            document.getElementById('login-password').value = '';
+            document.getElementById('login-confirm').value = '';
+            document.getElementById('login-username').focus();
         }
         function enterApp(user) {
             sessionStorage.setItem(STORAGE_KEYS.SESSION, user.username);
@@ -1762,7 +1756,7 @@
                 if (password !== confirm) return showToast('两次输入的密码不一致', 'error');
                 if (authMode === 'setup') {
                     if (!/^[a-zA-Z0-9_\-\u4e00-\u9fa5]{3,24}$/.test(userName)) return showToast('账号需为3-24位字母、数字、下划线、短横线或中文', 'error');
-                    const admin = { username: userName, role: 'admin', active: true, permissions: ALL_MODULES.slice() };
+                    const admin = { username: userName, role: 'admin', active: true, permissions: ALL_MODULES.slice(), registeredAt: getNowTimeStr() };
                     setUserPassword(admin, password);
                     db.saveUsers([admin]);
                     prepareAuthView();
@@ -1776,6 +1770,25 @@
                 if (rememberedCredential && rememberedCredential.username === target.username) saveRememberedCredential(target.username, password);
                 prepareAuthView();
                 return enterApp(target);
+            }
+            if (authMode === 'register') {
+                if (!/^[a-zA-Z0-9_\-\u4e00-\u9fa5]{3,24}$/.test(userName)) return showToast('账号需为3-24位字母、数字、下划线、短横线或中文', 'error');
+                if (password.length < 6) return showToast('注册密码至少需要 6 位', 'error');
+                if (password !== confirm) return showToast('两次输入的密码不一致', 'error');
+                const users = db.getUsers();
+                if (users.some(item => item.username.toLowerCase() === userName.toLowerCase())) return showToast('该账号名称已存在，请换一个账号', 'error');
+                const isFirstUser = users.length === 0;
+                const registeredUser = {
+                    username: userName,
+                    role: isFirstUser ? 'admin' : 'staff',
+                    active: true,
+                    permissions: isFirstUser ? ALL_MODULES.slice() : ['dashboard', 'inventory', 'purchase', 'sale', 'return', 'exchange'],
+                    registeredAt: getNowTimeStr()
+                };
+                setUserPassword(registeredUser, password);
+                db.saveUsers([...users, registeredUser]);
+                showToast(isFirstUser ? '管理员账号注册成功' : '注册成功，已为您登录', 'success');
+                return enterApp(registeredUser);
             }
             const user = db.getUsers().find(item => item.username === userName && item.active !== false && verifyPassword(item, password));
             if (!user) return showToast('账号或密码错误，或该账号已停用', 'error');
@@ -1953,7 +1966,7 @@
             if (pageId === 'return') renderReturnFormOptions();
             if (pageId === 'exchange') renderExchangeFormOptions();
             if (pageId === 'finance') renderFinance();
-            if (pageId === 'settings') { refreshSystemInfo(); if (isAdmin()) { refreshAdminAccountForm(); renderUserManagement(); } }
+            if (pageId === 'settings') { refreshSystemInfo(); if (isAdmin()) renderUserManagement(); }
             updatePosWorkspaceBar();
         }
 
@@ -1965,6 +1978,16 @@
         /* ==================== 首页系统公告与操作演示 ==================== */
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
+            {
+                version: '1.0.27',
+                date: '2026-12-31',
+                title: '登录注册与库存导入日期',
+                items: [
+                    '登录界面新增用户注册；首次使用注册的账号为管理员账号，之后注册的账号为店员账号，注册成功后可直接登录使用。',
+                    '库存 XLS 导入模板新增「日期」列，批量导入后按该日期记录入库时间；旧模板无日期列仍可导入。',
+                    '系统设置已取消「修改管理员账号」功能，管理员登录密码修改保留。'
+                ]
+            },
             {
                 version: '1.0.26',
                 date: '2026-12-31',
@@ -2102,10 +2125,10 @@
         ];
         const OPERATION_DEMO_STEPS = [
             {
-                icon: 'fa-user-shield', title: '首次创建管理员与登录', page: 'settings', pageLabel: '去系统设置',
-                summary: '一台电脑只有一个最高权限管理员，店员使用管理员创建的子账号登录。',
-                details: ['首次打开软件时，设置 3–24 位管理员账号。', '设置至少 8 位管理员密码，并再次输入确认。', '点击「创建管理员并进入系统」；以后可用「记住账号密码」方便登录。', '管理员可在系统设置中创建店员子账号并分配权限。'],
-                note: '管理员账号名可在系统设置中修改，但旧账号名修改后立即失效；请妥善保存管理员密码。'
+                icon: 'fa-user-shield', title: '首次注册管理员与登录', page: 'settings', pageLabel: '去系统设置',
+                summary: '首次使用注册的账号为管理员账号，之后注册的账号为店员账号。',
+                details: ['首次打开软件时，注册 3–24 位管理员账号。', '设置至少 8 位管理员密码，并再次输入确认。', '点击「注册管理员账号并进入系统」；以后可用「记住账号密码」方便登录。', '新店员可在登录页注册账号，注册成功后直接登录；管理员可在系统设置中调整权限。'],
+                note: '管理员账号名不能在系统设置中修改；请妥善保存管理员账号和密码。'
             },
             {
                 icon: 'fa-cloud-arrow-up', title: '下载并设置 OneDrive 备份', page: 'settings', pageLabel: '去系统设置',
@@ -2358,11 +2381,12 @@
         /* ==================== 库存批量导入（XLS） ==================== */
         function downloadInventoryImportTemplate() {
             if (!window.XLSX) return showToast('XLS 组件尚未加载，请联网后刷新软件再下载模板', 'error');
-            const headers = ['IMEI串号','品牌','型号','规格','颜色','进货价','供应商','备注'];
-            const example = ['356789123456789','Apple','iPhone 16 Pro','256GB','黑色',6500,'示例供应商','全新未拆封'];
+            const headers = ['IMEI串号','品牌','型号','规格','颜色','日期','进货价','供应商','备注'];
+            const example = ['356789123456789','Apple','iPhone 16 Pro','256GB','黑色',getTodayStr(),6500,'示例供应商','全新未拆封'];
             const worksheet = XLSX.utils.aoa_to_sheet([headers, example]);
-            worksheet['!cols'] = [{wch:20},{wch:14},{wch:22},{wch:12},{wch:12},{wch:12},{wch:18},{wch:22}];
+            worksheet['!cols'] = [{wch:20},{wch:14},{wch:22},{wch:12},{wch:12},{wch:14},{wch:12},{wch:18},{wch:22}];
             if (worksheet.A2) { worksheet.A2.t = 's'; worksheet.A2.z = '@'; }
+            if (worksheet.F2) { worksheet.F2.t = 's'; worksheet.F2.z = 'yyyy-mm-dd'; }
             const workbook = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(workbook, worksheet, '库存导入');
             const output = XLSX.write(workbook, { bookType: 'xls', type: 'array' });
@@ -2380,6 +2404,27 @@
             return rows.filter(row => Array.isArray(row) && row.some(value => String(value ?? '').trim()));
         }
 
+        function normalizeInventoryImportDate(value) {
+            const raw = String(value ?? '').trim();
+            if (!raw) return null;
+            let year, month, day;
+            const serial = Number(raw);
+            if (/^\d+(\.\d+)?$/.test(raw) && serial >= 20000 && serial <= 80000) {
+                const date = new Date(Date.UTC(1899, 11, 30) + Math.floor(serial) * 86400000);
+                year = date.getUTCFullYear(); month = date.getUTCMonth() + 1; day = date.getUTCDate();
+            } else {
+                const match = raw.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?$/)
+                    || raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+                if (!match) return '';
+                if (match[1].length === 4) { year = Number(match[1]); month = Number(match[2]); day = Number(match[3]); }
+                else { month = Number(match[1]); day = Number(match[2]); year = Number(match[3]); if (year < 100) year += 2000; }
+            }
+            const date = new Date(Date.UTC(year, month - 1, day));
+            if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return '';
+            const pad = n => String(n).padStart(2, '0');
+            return `${year}-${pad(month)}-${pad(day)}`;
+        }
+
         async function handleInventoryImportFile(event) {
             const file=event.target.files && event.target.files[0];
             if(!file) return;
@@ -2390,7 +2435,7 @@
                 const rows=parseInventoryXls(buffer);
                 if(rows.length<2) throw new Error('文件没有可导入的数据行');
                 const headers=rows[0].map(v=>String(v).trim());
-                const aliases={imei:['IMEI串号','IMEI','串号'],brand:['品牌'],model:['型号'],storage:['规格','内存'],color:['颜色'],cost:['进货价','成本'],supplier:['供应商'],note:['备注']};
+                const aliases={imei:['IMEI串号','IMEI','串号'],brand:['品牌'],model:['型号'],storage:['规格','内存'],color:['颜色'],date:['日期','入库日期'],cost:['进货价','成本'],supplier:['供应商'],note:['备注']};
                 const idx={}; Object.entries(aliases).forEach(([k,names])=>idx[k]=headers.findIndex(h=>names.includes(h)));
                 const required=['imei','brand','model','storage','color','cost'];
                 const missing=required.filter(k=>idx[k]<0);
@@ -2399,9 +2444,10 @@
                 const seen=new Set(), accepted=[], errors=[];
                 rows.slice(1).forEach((r,i)=>{
                     const get=k=>idx[k]>=0?String(r[idx[k]]??'').trim():'';
-                    const item={imei:get('imei').replace(/\s/g,'').replace(/\.0$/,''),brand:get('brand'),model:get('model'),storage:get('storage'),color:get('color'),cost:get('cost').replace(/[¥,]/g,''),supplier:get('supplier'),note:get('note')};
+                    const item={imei:get('imei').replace(/\s/g,'').replace(/\.0$/,''),brand:get('brand'),model:get('model'),storage:get('storage'),color:get('color'),date:normalizeInventoryImportDate(get('date')),cost:get('cost').replace(/[¥,]/g,''),supplier:get('supplier'),note:get('note')};
                     const line=i+2;
                     if(!/^\d{15}$/.test(item.imei)){errors.push(`第${line}行：IMEI必须为15位数字`);return;}
+                    if(item.date===''){errors.push(`第${line}行：日期无效，请使用 YYYY-MM-DD 格式`);return;}
                     if(!item.brand||!item.model||!item.storage||!item.color||item.cost===''||!Number.isFinite(Number(item.cost))||Number(item.cost)<0){errors.push(`第${line}行：品牌、型号、规格、颜色或进货价无效`);return;}
                     if(existing.has(item.imei)||seen.has(item.imei)){errors.push(`第${line}行：IMEI重复，已跳过 (${item.imei})`);return;}
                     seen.add(item.imei); accepted.push(item);
@@ -2410,11 +2456,11 @@
                 const detail=`文件：${file.name}\n有效待导入：${accepted.length} 台\n跳过/错误：${errors.length} 行\n\n是否确认导入？`;
                 if(!confirm(detail)) return;
                 const now=getNowTimeStr();
-                const newPhones=accepted.map((x,i)=>({id:'P'+(Date.now()+i).toString().slice(-10),imei:x.imei,brand:x.brand,model:x.model,storage:x.storage,color:x.color,cost:Number(x.cost),price:0,supplier:x.supplier||'批量导入',inTime:now,status:'在库',note:x.note||'库存批量导入'}));
+                const newPhones=accepted.map((x,i)=>({id:'P'+(Date.now()+i).toString().slice(-10),imei:x.imei,brand:x.brand,model:x.model,storage:x.storage,color:x.color,cost:Number(x.cost),price:0,supplier:x.supplier||'批量导入',inTime:x.date?`${x.date} 00:00`:now,status:'在库',note:x.note||'库存批量导入'}));
                 db.savePhones([...newPhones,...phones]);
                 accepted.forEach(x=>rememberPurchaseProduct(x.brand,x.model));
                 const logs=db.getLogs();
-                newPhones.forEach(phone=>logs.push({id:'L'+(Date.now()+logs.length).toString().slice(-8),type:'入库',refId:phone.id,desc:`${phone.brand} ${phone.model} (${phone.imei})`,amount:-phone.cost,profit:0,target:phone.supplier,date:getTodayStr(),time:now,note:'库存批量导入'}));
+                newPhones.forEach(phone=>logs.push({id:'L'+(Date.now()+logs.length).toString().slice(-8),type:'入库',refId:phone.id,desc:`${phone.brand} ${phone.model} (${phone.imei})`,amount:-phone.cost,profit:0,target:phone.supplier,date:String(phone.inTime).slice(0,10),time:phone.inTime,note:'库存批量导入'}));
                 db.saveLogs(logs); updateBrandFilterOptions(); renderInventory();
                 showToast(`批量导入完成：成功 ${newPhones.length} 台，跳过/错误 ${errors.length} 行。新机零售价默认为¥0。`,'success');
                 if(errors.length) alert('以下记录未导入（最多显示前30条）：\n'+errors.slice(0,30).join('\n'));
@@ -4395,38 +4441,6 @@
             this.reset();
             refreshSystemInfo();
             showToast(result.backup && result.backup.ok ? 'OneDrive 独立密码已修改，并已用新密码生成新备份' : 'OneDrive 独立密码已修改，但立即备份失败，请点「云端备份」重试', result.backup && result.backup.ok ? 'success' : 'warning');
-        });
-        function refreshAdminAccountForm() {
-            const currentInput = document.getElementById('admin-account-current');
-            if (!currentInput) return;
-            const user = getCurrentUser();
-            currentInput.value = user && user.role === 'admin' ? user.username : '';
-        }
-        document.getElementById('admin-account-form').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            const currentUser = getCurrentUser();
-            if (!currentUser || currentUser.role !== 'admin') return showToast('只有管理员可以修改管理员账号', 'error');
-            const newUsername = document.getElementById('admin-account-new').value.trim();
-            const currentPassword = document.getElementById('admin-account-password').value;
-            if (!/^[a-zA-Z0-9_\-\u4e00-\u9fa5]{3,24}$/.test(newUsername)) return showToast('账号需为3-24位字母、数字、下划线、短横线或中文', 'error');
-            if (newUsername === currentUser.username) return showToast('新账号不能与当前账号相同', 'error');
-            const users = db.getUsers();
-            const adminUser = users.find(user => user.username === currentUser.username && user.role === 'admin');
-            if (!adminUser) return showToast('管理员账号状态已变化，请重新登录', 'error');
-            if (users.some(user => user !== adminUser && user.username.toLowerCase() === newUsername.toLowerCase())) return showToast('该账号名称已存在', 'error');
-            if (!verifyPassword(adminUser, currentPassword)) return showToast('当前管理员密码不正确', 'error');
-            const oldUsername = adminUser.username;
-            adminUser.username = newUsername;
-            db.saveUsers(users);
-            sessionStorage.setItem(STORAGE_KEYS.SESSION, newUsername);
-            if (rememberedCredential && rememberedCredential.username === oldUsername) {
-                await saveRememberedCredential(newUsername, rememberedCredential.password);
-            }
-            this.reset();
-            refreshAdminAccountForm();
-            applyUserAccess();
-            renderUserManagement();
-            showToast(`管理员账号已修改为 ${newUsername}，下次请使用新账号登录`, 'success');
         });
         document.getElementById('password-form').addEventListener('submit', async function(e) {
             e.preventDefault();
