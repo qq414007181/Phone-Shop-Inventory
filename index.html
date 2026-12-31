@@ -455,11 +455,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.30</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.31</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">店铺名称可修改</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">库存与财务分页优化</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -632,6 +632,23 @@
                         <div id="inventory-empty" class="hidden py-12 text-center text-slate-400 text-sm">
                             <i class="fa-solid fa-box-open text-3xl mb-2 block opacity-40"></i>
                             没有找到符合条件的手机记录
+                        </div>
+                        <div class="border-t border-slate-200 bg-white px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-2 text-sm text-slate-600">
+                                <label for="inventory-page-size">每页</label>
+                                <select id="inventory-page-size" onchange="setInventoryPageSize(this.value)" class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="50" selected>50 条</option>
+                                    <option value="100">100 条</option>
+                                    <option value="200">200 条</option>
+                                </select>
+                                <span id="inventory-page-info" class="text-slate-500">第 1 / 1 页</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="inventory-page-first" onclick="goInventoryPage(1)" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed">首页</button>
+                                <button type="button" id="inventory-page-prev" onclick="goInventoryPage(inventoryPage - 1)" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed">上一页</button>
+                                <button type="button" id="inventory-page-next" onclick="goInventoryPage(inventoryPage + 1)" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed">下一页</button>
+                                <button type="button" id="inventory-page-last" onclick="goInventoryPage(Number.MAX_SAFE_INTEGER)" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed">末页</button>
+                            </div>
                         </div>
                         <div class="border-t border-slate-200 bg-slate-50 px-5 py-4 flex flex-wrap items-center justify-between gap-2 sticky bottom-0 z-20 shadow-[0_-3px_8px_rgba(15,23,42,0.06)]">
                             <span class="text-sm text-slate-500">当前筛选在库设备：<strong id="inventory-total-count" class="text-slate-800">0</strong> 台</span>
@@ -1260,6 +1277,23 @@
                                 </thead>
                                 <tbody id="finance-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
                             </table>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2 text-sm text-slate-600">
+                            <label for="finance-page-size">每页</label>
+                            <select id="finance-page-size" onchange="setFinancePageSize(this.value)" class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="50" selected>50 条</option>
+                                <option value="100">100 条</option>
+                                <option value="200">200 条</option>
+                            </select>
+                            <span id="finance-page-info" class="text-slate-500">第 1 / 1 页</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="finance-page-first" onclick="goFinancePage(1)" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed">首页</button>
+                            <button type="button" id="finance-page-prev" onclick="goFinancePage(financePage - 1)" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed">上一页</button>
+                            <button type="button" id="finance-page-next" onclick="goFinancePage(financePage + 1)" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed">下一页</button>
+                            <button type="button" id="finance-page-last" onclick="goFinancePage(Number.MAX_SAFE_INTEGER)" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed">末页</button>
                         </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
@@ -2057,6 +2091,16 @@
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
             {
+                version: '1.0.31',
+                date: '2026-12-31',
+                title: '库存与财务分页优化',
+                items: [
+                    '库存管理和财务流水改为分页显示，默认每页 50 条，可切换 50/100/200 条，并支持首页、上一页、下一页、末页。',
+                    '5000 台库存和 5000 条流水压力测试下，页面只渲染当前页，避免一次性生成全部表格行导致卡顿。',
+                    '搜索、筛选、总数量、总金额、导出和打印报表仍按全部筛选结果统计，不受分页影响。'
+                ]
+            },
+            {
                 version: '1.0.30',
                 date: '2026-12-31',
                 title: '店铺名称可修改',
@@ -2438,11 +2482,44 @@
             return filtered;
         }
 
+        let inventoryPage = 1;
+        let inventoryPageSize = 50;
+        let inventoryFilterSignature = '';
+        function setInventoryPageSize(value) {
+            inventoryPageSize = [50, 100, 200].includes(Number(value)) ? Number(value) : 50;
+            inventoryPage = 1;
+            renderInventory();
+        }
+        function goInventoryPage(page) {
+            inventoryPage = Math.max(1, Number(page) || 1);
+            renderInventory();
+        }
         function renderInventory() {
             const filtered = getInventoryReportRows();
             const tbody = document.getElementById('inventory-table-body');
             const empty = document.getElementById('inventory-empty');
 
+            const signature = [
+                document.getElementById('inv-search').value.trim().toLowerCase(),
+                document.getElementById('inv-brand-filter').value,
+                document.getElementById('inv-sort')?.value || 'brand',
+                getCurrentShopId() || ''
+            ].join('|');
+            if (signature !== inventoryFilterSignature) { inventoryFilterSignature = signature; inventoryPage = 1; }
+            const totalPages = Math.max(1, Math.ceil(filtered.length / inventoryPageSize));
+            inventoryPage = Math.min(Math.max(1, inventoryPage), totalPages);
+            const pageStart = (inventoryPage - 1) * inventoryPageSize;
+            const pageRows = filtered.slice(pageStart, pageStart + inventoryPageSize);
+            const pageInfo = document.getElementById('inventory-page-info');
+            if (pageInfo) pageInfo.textContent = filtered.length
+                ? `第 ${inventoryPage} / ${totalPages} 页 · 显示 ${pageStart + 1}-${pageStart + pageRows.length} / ${filtered.length} 台`
+                : '第 1 / 1 页 · 显示 0 / 0 台';
+            const pageSizeSelect = document.getElementById('inventory-page-size');
+            if (pageSizeSelect) pageSizeSelect.value = String(inventoryPageSize);
+            [['inventory-page-first', inventoryPage <= 1], ['inventory-page-prev', inventoryPage <= 1], ['inventory-page-next', inventoryPage >= totalPages], ['inventory-page-last', inventoryPage >= totalPages]].forEach(([id, disabled]) => {
+                const button = document.getElementById(id);
+                if (button) button.disabled = disabled;
+            });
             const totalCost = filtered.reduce((sum, p) => sum + Number(p.cost || 0), 0);
             document.getElementById('inventory-total-count').textContent = filtered.length;
             document.getElementById('inventory-total-cost').textContent = formatMoney(totalCost);
@@ -2460,7 +2537,7 @@
                 '已退货': 'bg-rose-50 text-rose-700 border-rose-200'
             };
 
-            tbody.innerHTML = filtered.map(p => `
+            tbody.innerHTML = pageRows.map(p => `
                 <tr class="hover:bg-slate-50/80 transition">
                     <td class="px-5 py-3.5 font-mono text-xs text-slate-600">${p.imei}</td>
                     <td class="px-5 py-3.5">
@@ -3337,6 +3414,8 @@
         let lastPosReceipt = null;
         let activePosHeldOrderId = null;
         function resetShopSessionState() {
+            inventoryPage = 1; inventoryFilterSignature = '';
+            financePage = 1; financeFilterSignature = '';
             saleCart = [];
             posCart = [];
             activePosHeldOrderId = null;
@@ -4458,6 +4537,18 @@
             frame.contentWindow.focus();
             frame.contentWindow.print();
         }
+        let financePage = 1;
+        let financePageSize = 50;
+        let financeFilterSignature = '';
+        function setFinancePageSize(value) {
+            financePageSize = [50, 100, 200].includes(Number(value)) ? Number(value) : 50;
+            financePage = 1;
+            renderFinance();
+        }
+        function goFinancePage(page) {
+            financePage = Math.max(1, Number(page) || 1);
+            renderFinance();
+        }
         function renderFinance() {
             const logs = db.getLogs();
             const orders = db.getOrders();
@@ -4478,15 +4569,32 @@
             document.getElementById('fin-total-cost').textContent = formatMoney(totalCost);
             document.getElementById('fin-net-profit').textContent = formatMoney(netProfit);
 
+            const ordersById = new Map(orders.map(order => [order.id, order]));
             const filtered = [...logs].reverse().filter(l => {
                 const recordDate = String(l.date || (l.time || '').slice(0, 10)).slice(0, 10);
                 const matchType = !typeFilter || l.type === typeFilter;
                 const matchDateFrom = !dateFrom || (recordDate && recordDate >= dateFrom);
                 const matchDateTo = !dateTo || (recordDate && recordDate <= dateTo);
-                const linkedOrder = orders.find(o => o.id === l.refId);
+                const linkedOrder = ordersById.get(l.refId);
                 const searchText = `${l.refId || ''} ${l.desc || ''} ${l.target || ''} ${l.note || ''} ${l.time || ''} ${l.amount ?? ''} ${l.type || ''} ${linkedOrder ? `${linkedOrder.imei || ''} ${linkedOrder.model || ''} ${linkedOrder.customer || ''} ${linkedOrder.phone || ''} ${linkedOrder.payment || ''}` : ''}`.toLowerCase();
                 const matchQ = !q || searchText.includes(q);
                 return matchType && matchDateFrom && matchDateTo && matchQ;
+            });
+            const signature = [q, typeFilter, dateFrom, dateTo, getCurrentShopId() || ''].join('|');
+            if (signature !== financeFilterSignature) { financeFilterSignature = signature; financePage = 1; }
+            const totalPages = Math.max(1, Math.ceil(filtered.length / financePageSize));
+            financePage = Math.min(Math.max(1, financePage), totalPages);
+            const pageStart = (financePage - 1) * financePageSize;
+            const pageRows = filtered.slice(pageStart, pageStart + financePageSize);
+            const pageInfo = document.getElementById('finance-page-info');
+            if (pageInfo) pageInfo.textContent = filtered.length
+                ? `第 ${financePage} / ${totalPages} 页 · 显示 ${pageStart + 1}-${pageStart + pageRows.length} / ${filtered.length} 条`
+                : '第 1 / 1 页 · 显示 0 / 0 条';
+            const pageSizeSelect = document.getElementById('finance-page-size');
+            if (pageSizeSelect) pageSizeSelect.value = String(financePageSize);
+            [['finance-page-first', financePage <= 1], ['finance-page-prev', financePage <= 1], ['finance-page-next', financePage >= totalPages], ['finance-page-last', financePage >= totalPages]].forEach(([id, disabled]) => {
+                const button = document.getElementById(id);
+                if (button) button.disabled = disabled;
             });
             const countNode = document.getElementById('fin-result-count');
             if (countNode) countNode.textContent = `共 ${filtered.length} 条记录`;
@@ -4507,7 +4615,7 @@
                 '换货': 'bg-purple-50 text-purple-700 border-purple-100'
             };
 
-            document.getElementById('finance-table-body').innerHTML = filtered.map(l => `
+            document.getElementById('finance-table-body').innerHTML = pageRows.map(l => `
                 <tr class="hover:bg-slate-50/80 transition">
                     <td class="px-5 py-3.5 text-xs text-slate-500">${l.time}</td>
                     <td class="px-5 py-3.5">
