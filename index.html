@@ -8,6 +8,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 引入 FontAwesome 图标库 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- 库存 XLS 模板下载与批量导入 -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.18.5/package/dist/xlsx.full.min.js"></script>
     <!-- 配置字体与自定义主题 -->
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
@@ -437,11 +439,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.24</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.25</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">POS 小票重打</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">库存 XLS 导入与小票三包规则</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -571,11 +573,11 @@
                                 <option value="inTime">按入库时间排列（最新在前）</option>
                             </select>
                             <button onclick="downloadInventoryImportTemplate()" class="px-3 py-2 bg-slate-600 hover:bg-slate-700 text-white rounded-xl text-sm font-medium shadow-sm flex items-center gap-1.5">
-                                <i class="fa-solid fa-file-csv"></i> 下载导入模板
+                                <i class="fa-solid fa-file-excel"></i> 下载导入模板
                             </button>
                             <label id="inventory-import-label" class="px-3 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer">
                                 <i class="fa-solid fa-file-import"></i> 批量导入
-                                <input id="inventory-import-file" type="file" accept=".csv,text/csv" class="hidden" onchange="handleInventoryImportFile(event)">
+                                <input id="inventory-import-file" type="file" accept=".xls,application/vnd.ms-excel" class="hidden" onchange="handleInventoryImportFile(event)">
                             </label>
                             <button onclick="exportInventoryReport()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium shadow-sm flex items-center gap-1.5">
                                 <i class="fa-solid fa-file-export"></i> 导出报表
@@ -1964,6 +1966,16 @@
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
             {
+                version: '1.0.25',
+                date: '2026-12-31',
+                title: '库存 XLS 导入与小票三包规则',
+                items: [
+                    '库存管理「下载导入模板」和「批量导入」已改为 XLS 格式，请使用新版 XLS 模板填写后导入。',
+                    'POS 收银小票新增手机行业三包规则，包含 7 日、15 日和主机/附件三包期限说明。',
+                    '小票重打同样会显示三包规则，实际收款支付方式显示规则保持不变。'
+                ]
+            },
+            {
                 version: '1.0.24',
                 date: '2026-12-31',
                 title: 'POS 小票重打',
@@ -2095,7 +2107,7 @@
                 icon: 'fa-truck-ramp-box', title: '采购入库', page: 'purchase', pageLabel: '去采购入库',
                 summary: '每台手机按 IMEI 串号单独入库，库存和成本才不会串账。',
                 details: ['进入「采购入库」，填写品牌、型号、规格、颜色、进货价和供应商。', '逐台输入或扫描 15 位 IMEI 串号。', '确认无重复后提交入库。', '入库后到库存管理维护零售价，售价为 0 的机器开单前要先核对。'],
-                note: '系统会跳过已存在的重复串号；批量导入前建议先下载模板并检查串号列是否为文本格式。'
+                note: '系统会跳过已存在的重复串号；批量导入请使用 XLS 模板，并检查串号列是否为文本格式。'
             },
             {
                 icon: 'fa-boxes-stacked', title: '库存查询与批量调价', page: 'inventory', pageLabel: '去库存管理',
@@ -2333,29 +2345,29 @@
             `).join('');
         }
 
-        /* ==================== 库存批量导入（CSV） ==================== */
+        /* ==================== 库存批量导入（XLS） ==================== */
         function downloadInventoryImportTemplate() {
+            if (!window.XLSX) return showToast('XLS 组件尚未加载，请联网后刷新软件再下载模板', 'error');
             const headers = ['IMEI串号','品牌','型号','规格','颜色','进货价','供应商','备注'];
-            const example = ['356789123456789','Apple','iPhone 16 Pro','256GB','黑色','6500','示例供应商','全新未拆封'];
-            const csv = '\ufeff' + [headers, example].map(row => row.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
-            const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+            const example = ['356789123456789','Apple','iPhone 16 Pro','256GB','黑色',6500,'示例供应商','全新未拆封'];
+            const worksheet = XLSX.utils.aoa_to_sheet([headers, example]);
+            worksheet['!cols'] = [{wch:20},{wch:14},{wch:22},{wch:12},{wch:12},{wch:12},{wch:18},{wch:22}];
+            if (worksheet.A2) { worksheet.A2.t = 's'; worksheet.A2.z = '@'; }
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, '库存导入');
+            const output = XLSX.write(workbook, { bookType: 'xls', type: 'array' });
+            const blob = new Blob([output], {type:'application/vnd.ms-excel'});
             const url = URL.createObjectURL(blob); const a = document.createElement('a');
-            a.href=url; a.download=`库存批量导入模板_${getTodayStr()}.csv`; a.click(); URL.revokeObjectURL(url);
+            a.href=url; a.download=`库存批量导入模板_${getTodayStr()}.xls`; a.click(); URL.revokeObjectURL(url);
         }
 
-        function parseInventoryCsv(text) {
-            const rows=[]; let row=[], cell='', quoted=false;
-            text = String(text || '').replace(/^\uFEFF/, '');
-            for(let i=0;i<text.length;i++){
-                const ch=text[i], next=text[i+1];
-                if(ch==='"' && quoted && next==='"'){cell+='"';i++;}
-                else if(ch==='"'){quoted=!quoted;}
-                else if(ch===',' && !quoted){row.push(cell);cell='';}
-                else if((ch==='\n'||ch==='\r') && !quoted){if(ch==='\r'&&next==='\n')i++;row.push(cell);if(row.some(v=>String(v).trim()))rows.push(row);row=[];cell='';}
-                else cell+=ch;
-            }
-            row.push(cell); if(row.some(v=>String(v).trim())) rows.push(row);
-            return rows;
+        function parseInventoryXls(buffer) {
+            if (!window.XLSX) throw new Error('XLS 组件尚未加载，请联网后刷新软件再导入');
+            const workbook = XLSX.read(buffer, { type: 'array' });
+            const sheetName = workbook.SheetNames[0];
+            if (!sheetName) throw new Error('XLS 文件没有工作表');
+            const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, raw: false, defval: '' });
+            return rows.filter(row => Array.isArray(row) && row.some(value => String(value ?? '').trim()));
         }
 
         async function handleInventoryImportFile(event) {
@@ -2363,11 +2375,9 @@
             if(!file) return;
             if(!isAdmin() && !hasInventoryActionPermission('edit')){showToast('没有库存编辑权限，无法批量导入','error');event.target.value='';return;}
             try {
+                if(!/\.xls$/i.test(file.name)) throw new Error('批量导入只支持 XLS 格式，请先下载 XLS 模板填写后导入');
                 const buffer=await file.arrayBuffer();
-                let text;
-                try { text=new TextDecoder('utf-8',{fatal:true}).decode(buffer); }
-                catch(_) { text=new TextDecoder('gb18030').decode(buffer); }
-                const rows=parseInventoryCsv(text);
+                const rows=parseInventoryXls(buffer);
                 if(rows.length<2) throw new Error('文件没有可导入的数据行');
                 const headers=rows[0].map(v=>String(v).trim());
                 const aliases={imei:['IMEI串号','IMEI','串号'],brand:['品牌'],model:['型号'],storage:['规格','内存'],color:['颜色'],cost:['进货价','成本'],supplier:['供应商'],note:['备注']};
@@ -2379,7 +2389,7 @@
                 const seen=new Set(), accepted=[], errors=[];
                 rows.slice(1).forEach((r,i)=>{
                     const get=k=>idx[k]>=0?String(r[idx[k]]??'').trim():'';
-                    const item={imei:get('imei'),brand:get('brand'),model:get('model'),storage:get('storage'),color:get('color'),cost:get('cost'),supplier:get('supplier'),note:get('note')};
+                    const item={imei:get('imei').replace(/\s/g,'').replace(/\.0$/,''),brand:get('brand'),model:get('model'),storage:get('storage'),color:get('color'),cost:get('cost').replace(/[¥,]/g,''),supplier:get('supplier'),note:get('note')};
                     const line=i+2;
                     if(!/^\d{15}$/.test(item.imei)){errors.push(`第${line}行：IMEI必须为15位数字`);return;}
                     if(!item.brand||!item.model||!item.storage||!item.color||item.cost===''||!Number.isFinite(Number(item.cost))||Number(item.cost)<0){errors.push(`第${line}行：品牌、型号、规格、颜色或进货价无效`);return;}
@@ -2398,7 +2408,7 @@
                 db.saveLogs(logs); updateBrandFilterOptions(); renderInventory();
                 showToast(`批量导入完成：成功 ${newPhones.length} 台，跳过/错误 ${errors.length} 行。新机零售价默认为¥0。`,'success');
                 if(errors.length) alert('以下记录未导入（最多显示前30条）：\n'+errors.slice(0,30).join('\n'));
-            } catch(err) { showToast(err.message||'导入失败，请检查CSV文件','error'); }
+            } catch(err) { showToast(err.message||'导入失败，请检查 XLS 文件','error'); }
             finally { event.target.value=''; }
         }
 
@@ -3643,7 +3653,7 @@
                     <div class="muted">IMEI：${escapeSaleText(order.imei)}</div>
                 </div>`).join('');
             return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>POS 收银小票</title>
-            <style>*{box-sizing:border-box}body{font-family:Arial,'Microsoft YaHei',sans-serif;color:#111;margin:0;background:#f1f5f9}.receipt{width:72mm;margin:0 auto;background:#fff;padding:5mm 4mm}h1{font-size:18px;text-align:center;margin:0}.sub{text-align:center;color:#555;font-size:11px;margin:4px 0 10px}.line{border-top:1px dashed #999;margin:9px 0}.row{display:flex;justify-content:space-between;gap:8px;font-size:12px;line-height:1.55}.muted{color:#666;font-size:11px;line-height:1.5}.item{padding:6px 0;border-bottom:1px dotted #ddd}.total{font-size:17px;font-weight:800}.thanks{text-align:center;font-size:12px;margin-top:12px}@media print{body{background:#fff}.receipt{width:72mm;margin:0}@page{size:80mm auto;margin:0}}</style></head>
+            <style>*{box-sizing:border-box}body{font-family:Arial,'Microsoft YaHei',sans-serif;color:#111;margin:0;background:#f1f5f9}.receipt{width:72mm;margin:0 auto;background:#fff;padding:5mm 4mm}h1{font-size:18px;text-align:center;margin:0}.sub{text-align:center;color:#555;font-size:11px;margin:4px 0 10px}.line{border-top:1px dashed #999;margin:9px 0}.row{display:flex;justify-content:space-between;gap:8px;font-size:12px;line-height:1.55}.muted{color:#666;font-size:11px;line-height:1.5}.item{padding:6px 0;border-bottom:1px dotted #ddd}.total{font-size:17px;font-weight:800}.thanks{text-align:center;font-size:12px;margin-top:12px}.warranty{font-size:10.5px;line-height:1.55;color:#333}.warranty-title{font-size:12px;font-weight:700;text-align:center;margin-bottom:4px}.warranty p{margin:2px 0}@media print{body{background:#fff}.receipt{width:72mm;margin:0}@page{size:80mm auto;margin:0}}</style></head>
             <body><div class="receipt">
                 <h1>智联手机店</h1><div class="sub">POS 收银小票</div>
                 <div class="row"><span>订单批次</span><span>${escapeSaleText(receipt.batchId)}</span></div>
@@ -3656,6 +3666,14 @@
                 <div class="row total"><span>应收金额</span><span>${formatMoney(receipt.total)}</span></div>
                 ${(receipt.payments && receipt.payments.length ? receipt.payments : [{ method: receipt.payment, amount: receipt.total }]).filter(item => Number(item.amount || 0) > 0).map(item => `<div class="row"><span>${escapeSaleText(item.method)}</span><span>${formatMoney(item.amount)}</span></div>`).join('')}
                 ${receipt.note ? `<div class="line"></div><div class="muted">备注：${escapeSaleText(receipt.note)}</div>` : ''}
+                <div class="line"></div>
+                <div class="warranty">
+                    <div class="warranty-title">手机三包规则</div>
+                    <p>1. 自售出之日起7日内，主机出现性能故障，消费者可选择退货、换货或修理。</p>
+                    <p>2. 自售出之日起第8日至第15日内，主机出现性能故障，消费者可选择换货或修理。</p>
+                    <p>3. 主机三包有效期为1年；电池6个月，充电器1年，外接有线耳机3个月。品牌承诺优于本规则的，按品牌承诺执行。</p>
+                    <p>4. 三包凭发票或购机凭证、三包凭证办理；人为损坏、私自拆修、进液等非性能故障不在三包范围内。</p>
+                </div>
                 <div class="thanks">感谢您的惠顾<br>请妥善保管本小票</div>
             </div></body></html>`;
         }
