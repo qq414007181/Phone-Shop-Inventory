@@ -2,6 +2,7 @@ const { app, BrowserWindow, shell, Menu, ipcMain, safeStorage, dialog } = requir
 const path = require('path');
 const fs = require('fs/promises');
 const crypto = require('crypto');
+const https = require('https');
 const { autoUpdater } = require('electron-updater');
 
 let win, available = false, downloaded = false, targetVersion = null, installing = false, startupWarning = null;
@@ -226,12 +227,144 @@ function startCloudBackupMonitor() {
   setTimeout(pollCloudBackup, 5000);
 }
 
+/* ==================== 国内网络自动更新（多线路自动切换） ====================
+   GitHub Releases 在国内无代理时经常连不上。更新先通过国内可达的 GitHub
+   镜像线路发现最新版本，再用 electron-updater 的 generic feed 从镜像
+   下载；任一线路失败自动切换下一条，最后才直连 GitHub。安装包仍由
+   electron-updater 按 latest.yml 中的 sha512 校验，校验不过不会安装。 */
+const UPDATE_REPO = 'qq414007181/Phone-Shop-Inventory';
+const UPDATE_MIRRORS = [
+  { name: '国内镜像线路1', prefix: 'https://gh-proxy.com/' },
+  { name: '国内镜像线路2', prefix: 'https://ghproxy.net/' }
+];
+let updateFeedSources = [];
+let updateSourceIndex = 0;
+let suppressUpdateError = false;
+let checkingUpdate = false;
+let downloadingUpdate = false;
+
+function fetchUpdateText(url, timeoutMs = 12000, redirects = 0) {
+  return new Promise((resolve, reject) => {
+    const request = https.get(url, { headers: { 'User-Agent': 'ZhilianPhoneShopInventory-Updater' } }, response => {
+      const status = response.statusCode || 0;
+      if ([301, 302, 303, 307, 308].includes(status) && response.headers.location) {
+        response.resume();
+        if (redirects >= 5) return reject(new Error('更新线路重定向次数过多'));
+        return resolve(fetchUpdateText(new URL(response.headers.location, url).toString(), timeoutMs, redirects + 1));
+      }
+      if (status < 200 || status >= 300) {
+        response.resume();
+        return reject(new Error('HTTP ' + status));
+      }
+      const chunks = [];
+      let size = 0;
+      response.on('data', chunk => {
+        size += chunk.length;
+        if (size > 1024 * 1024) { request.destroy(new Error('更新信息过大')); return; }
+        chunks.push(chunk);
+      });
+      response.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+      response.on('error', reject);
+    });
+    request.setTimeout(timeoutMs, () => request.destroy(new Error('连接超时')));
+    request.on('error', reject);
+  });
+}
+
+function compareUpdateVersions(a, b) {
+  const left = String(a).split('.').map(value => parseInt(value, 10) || 0);
+  const right = String(b).split('.').map(value => parseInt(value, 10) || 0);
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    if ((left[i] || 0) !== (right[i] || 0)) return (left[i] || 0) > (right[i] || 0) ? 1 : -1;
+  }
+  return 0;
+}
+
+async function discoverLatestUpdateVersion() {
+  const candidates = [
+    ...UPDATE_MIRRORS.map(mirror => ({
+      name: mirror.name,
+      url: mirror.prefix + 'https://api.github.com/repos/' + UPDATE_REPO + '/releases/latest',
+      parse: text => (JSON.parse(text).tag_name || '').replace(/^v/i, '')
+    })),
+    {
+      name: '国内镜像线路2',
+      url: UPDATE_MIRRORS[1].prefix + 'https://github.com/' + UPDATE_REPO + '/releases/latest/download/latest.yml',
+      parse: text => (text.match(/^version:\s*([0-9][^\s]*)/m) || [])[1] || ''
+    },
+    {
+      name: 'GitHub直连',
+      url: 'https://api.github.com/repos/' + UPDATE_REPO + '/releases/latest',
+      parse: text => (JSON.parse(text).tag_name || '').replace(/^v/i, '')
+    }
+  ];
+  const attempts = candidates.map(async candidate => {
+    const version = candidate.parse(await fetchUpdateText(candidate.url));
+    if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(candidate.name + '返回的版本号无效');
+    return { version, sourceName: candidate.name };
+  });
+  try {
+    return await Promise.any(attempts);
+  } catch (error) {
+    const messages = error && Array.isArray(error.errors) ? error.errors.map(item => item.message).join('；') : (error && error.message) || '未知错误';
+    throw new Error('所有更新线路均无法连接（' + messages + '）。请确认电脑已联网后重试，无需开启VPN代理。');
+  }
+}
+
+function buildUpdateFeedSources(version) {
+  const releasePath = 'https://github.com/' + UPDATE_REPO + '/releases/download/v' + version + '/';
+  return [
+    ...UPDATE_MIRRORS.map(mirror => ({ name: mirror.name, url: mirror.prefix + releasePath })),
+    { name: 'GitHub直连', url: releasePath }
+  ];
+}
+
+async function checkUpdateFromSources(startIndex = 0) {
+  const failures = [];
+  suppressUpdateError = true;
+  try {
+    for (let index = startIndex; index < updateFeedSources.length; index++) {
+      const source = updateFeedSources[index];
+      try {
+        autoUpdater.setFeedURL({ provider: 'generic', url: source.url });
+        const result = await autoUpdater.checkForUpdates();
+        updateSourceIndex = index;
+        await appendUpdateLog('check-source', '更新检查线路：' + source.name, { source: source.name });
+        return result;
+      } catch (error) {
+        failures.push(source.name + '：' + error.message);
+        await appendUpdateLog('check-source-failed', source.name + '检查失败，自动切换下一条线路：' + error.message, { source: source.name });
+      }
+    }
+  } finally {
+    suppressUpdateError = false;
+  }
+  throw new Error('所有更新线路均检查失败（' + failures.join('；') + '）。请确认电脑已联网后重试，无需开启VPN代理。');
+}
+
 async function check() {
   if (!app.isPackaged) { send('dev', { message: '开发运行模式不检查在线更新' }); return; }
-  try { send('checking', { message: '正在检查更新…' }); await autoUpdater.checkForUpdates(); }
-  catch (e) { await appendUpdateLog('error', '检查更新失败：' + e.message); send('error', { message: '检查更新失败：' + e.message }); }
+  if (checkingUpdate) return;
+  checkingUpdate = true;
+  try {
+    send('checking', { message: '正在通过国内线路检查更新…' });
+    const discovered = await discoverLatestUpdateVersion();
+    if (compareUpdateVersions(discovered.version, app.getVersion()) <= 0) {
+      available = false; downloaded = false; targetVersion = null;
+      await appendUpdateLog('current', '当前已是最新版本（' + discovered.sourceName + '）');
+      send('none', { version: discovered.version, message: '当前已是最新版本' });
+      return;
+    }
+    updateFeedSources = buildUpdateFeedSources(discovered.version);
+    await checkUpdateFromSources(0);
+  } catch (e) {
+    await appendUpdateLog('error', '检查更新失败：' + e.message);
+    send('error', { message: '检查更新失败：' + e.message });
+  } finally {
+    checkingUpdate = false;
+  }
 }
-autoUpdater.on('checking-for-update', () => send('checking', { message: '正在检查更新…' }));
+autoUpdater.on('checking-for-update', () => send('checking', { message: '正在通过国内线路检查更新…' }));
 autoUpdater.on('update-available', async info => {
   available = true; downloaded = false; targetVersion = info.version;
   await appendUpdateLog('available', '发现新版本 ' + info.version, { targetVersion: info.version });
@@ -248,6 +381,7 @@ autoUpdater.on('update-downloaded', async info => {
   send('downloaded', { version: info.version, message: '更新已下载，安装前将自动备份数据' });
 });
 autoUpdater.on('error', async error => {
+  if (suppressUpdateError) return;
   installing = false;
   await appendUpdateLog('error', '更新过程出错：' + error.message);
   send('error', { message: '更新出错：' + error.message });
@@ -284,12 +418,37 @@ ipcMain.handle('app:download', async () => {
     send('downloaded', { version: targetVersion, message: '更新已下载，安装前将自动备份数据' });
     return { ok: true, alreadyDownloaded: true };
   }
-  try { await autoUpdater.downloadUpdate(); return { ok: true }; }
-  catch (e) {
-    downloaded = false;
-    await appendUpdateLog('error', '下载更新失败：' + e.message);
-    return { ok: false, message: e.message };
+  if (downloadingUpdate) return { ok: true, alreadyDownloading: true };
+  if (!updateFeedSources.length && targetVersion) updateFeedSources = buildUpdateFeedSources(targetVersion);
+  downloadingUpdate = true;
+  const failures = [];
+  suppressUpdateError = true;
+  try {
+    for (let index = updateSourceIndex; index < updateFeedSources.length; index++) {
+      const source = updateFeedSources[index];
+      try {
+        if (index !== updateSourceIndex) {
+          send('downloading', { percent: 0, message: '上一条线路下载失败，正在切换' + source.name + '重试…' });
+          await checkUpdateFromSources(index);
+          index = updateSourceIndex;
+        }
+        send('downloading', { percent: 0, message: '正在通过' + updateFeedSources[updateSourceIndex].name + '下载更新…' });
+        await autoUpdater.downloadUpdate();
+        await appendUpdateLog('download-source', '更新下载线路：' + updateFeedSources[updateSourceIndex].name, { source: updateFeedSources[updateSourceIndex].name });
+        return { ok: true };
+      } catch (error) {
+        downloaded = false;
+        failures.push(source.name + '：' + error.message);
+        await appendUpdateLog('download-source-failed', source.name + '下载失败，自动切换下一条线路：' + error.message, { source: source.name });
+      }
+    }
+  } finally {
+    suppressUpdateError = false;
+    downloadingUpdate = false;
   }
+  const message = '所有更新线路均下载失败（' + failures.join('；') + '）。请确认电脑已联网后重试，无需开启VPN代理。';
+  await appendUpdateLog('error', '下载更新失败：' + message);
+  return { ok: false, message };
 });
 ipcMain.handle('app:install', async () => {
   if (!downloaded || !targetVersion) return { ok: false, message: '更新包尚未下载完成' };
