@@ -55,6 +55,16 @@ window.addEventListener('DOMContentLoaded', () => {
   const progressWrap = root.querySelector('.progress'), progressFill = root.querySelector('.progress-fill');
   const progressPercent = root.querySelector('.progress-percent'), progressDetail = root.querySelector('.progress-detail');
   let downloadFinished = false, progressPanelClosed = false;
+  let panelAutoCloseTimer = null;
+  const clearPanelAutoClose = () => {
+    if (panelAutoCloseTimer) { clearTimeout(panelAutoCloseTimer); panelAutoCloseTimer = null; }
+  };
+  const closePanel = () => { clearPanelAutoClose(); panel.style.display = 'none'; };
+  // 任务结束后 5 秒自动收起；进行中或等待用户操作时不自动收起。关闭按钮始终保留。
+  const schedulePanelAutoClose = () => {
+    clearPanelAutoClose();
+    panelAutoCloseTimer = setTimeout(() => { panelAutoCloseTimer = null; panel.style.display = 'none'; }, 5000);
+  };
   const formatBytes = value => {
     const bytes = Number(value) || 0;
     if (bytes >= 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' MB';
@@ -62,6 +72,7 @@ window.addEventListener('DOMContentLoaded', () => {
     return bytes + ' B';
   };
   const showDownloadProgress = status => {
+    clearPanelAutoClose();
     const percent = Math.max(0, Math.min(100, Number(status && status.percent) || 0));
     if (!progressPanelClosed) panel.style.display = 'block';
     message.textContent = (status && status.message) || ('正在下载更新 ' + percent.toFixed(1) + '%');
@@ -76,47 +87,54 @@ window.addEventListener('DOMContentLoaded', () => {
       : (percent > 0 ? '正在下载…' : '正在连接下载线路…');
     actions.replaceChildren();
     const close = document.createElement('button'); close.textContent = '关闭'; close.className = 'secondary';
-    close.onclick = () => { progressPanelClosed = true; panel.style.display = 'none'; };
+    close.onclick = () => { progressPanelClosed = true; closePanel(); };
     actions.appendChild(close);
   };
-  const show = (text, buttons = []) => {
+  const show = (text, buttons = [], options = {}) => {
+    clearPanelAutoClose();
     progressPanelClosed = false;
     panel.style.display = 'block'; message.textContent = text; progressWrap.style.display = 'none'; actions.replaceChildren();
     buttons.forEach(([label, handler, secondary]) => {
       const button = document.createElement('button'); button.textContent = label;
-      if (secondary) button.className = 'secondary'; button.onclick = handler; actions.appendChild(button);
+      if (secondary) button.className = 'secondary';
+      button.onclick = () => { clearPanelAutoClose(); handler(); };
+      actions.appendChild(button);
     });
-    if (!buttons.some(([label]) => ['关闭', '取消', '稍后'].includes(label))) {
+    if (!buttons.some(([label]) => label === '关闭')) {
       const close = document.createElement('button'); close.textContent = '关闭'; close.className = 'secondary';
-      close.onclick = () => { panel.style.display = 'none'; };
+      close.onclick = closePanel;
       actions.appendChild(close);
     }
+    if (options.autoClose !== false) schedulePanelAutoClose();
   };
   const fail = (prefix, error) => show(prefix + ((error && error.message) || error || '未知错误'));
   // Electron does not support window.prompt, so collect passwords in the panel.
   const askPassword = text => new Promise(resolve => {
+    clearPanelAutoClose();
     panel.style.display = 'block'; message.textContent = text; actions.replaceChildren();
     const input = document.createElement('input');
     input.type = 'password'; input.placeholder = '请输入密码'; input.autocomplete = 'off';
     const ok = document.createElement('button'); ok.textContent = '确认';
     const cancel = document.createElement('button'); cancel.textContent = '取消'; cancel.className = 'secondary';
+    const close = document.createElement('button'); close.textContent = '关闭'; close.className = 'secondary';
     const done = value => { actions.replaceChildren(); resolve(value); };
     ok.onclick = () => done(input.value || null);
     cancel.onclick = () => done(null);
+    close.onclick = () => { closePanel(); done(null); };
     input.addEventListener('keydown', event => { if (event.key === 'Enter') done(input.value || null); });
-    actions.append(input, ok, cancel);
+    actions.append(input, ok, cancel, close);
     input.focus();
   });
   const askConfirm = text => new Promise(resolve => {
-    show(text, [['确定', () => resolve(true)], ['取消', () => resolve(false), true]]);
+    show(text, [['确定', () => resolve(true)], ['取消', () => resolve(false), true]], { autoClose: false });
   });
 
   root.querySelector('.check').onclick = async () => {
-    show('正在检查更新…');
+    show('正在检查更新…', [], { autoClose: false });
     try { await api.check(); } catch (error) { fail('检查更新失败：', error); }
   };
   root.querySelector('.backup').onclick = async () => {
-    show('正在创建本地加密备份…');
+    show('正在创建本地加密备份…', [], { autoClose: false });
     try {
       const result = await api.backup();
       if (result.ok) show('本地加密备份成功。\n' + result.file, [['打开备份文件夹', () => api.openBackups()]]);
@@ -125,7 +143,7 @@ window.addEventListener('DOMContentLoaded', () => {
   };
   root.querySelector('.cloud').onclick = async () => {
     try {
-      show('请选择 OneDrive 中的备份文件夹…');
+      show('请选择 OneDrive 中的备份文件夹…', [], { autoClose: false });
       const chosen = await api.chooseCloudFolder();
       if (!chosen.ok) return show('已取消设置。');
       const password = await askPassword('请设置 OneDrive 独立备份密码（至少 8 位）。请妥善保存，换电脑恢复时必须使用此密码。');
@@ -135,13 +153,13 @@ window.addEventListener('DOMContentLoaded', () => {
       if (password !== confirmPassword) return show('两次密码不一致，请重新设置。');
       const result = await api.configureCloud({ folder: chosen.folder, password });
       if (!result.ok) return show('设置失败：' + (result.message || '未知错误'));
-      show('OneDrive 备份目录已设置。正在创建第一份加密备份…');
+      show('OneDrive 备份目录已设置。正在创建第一份加密备份…', [], { autoClose: false });
       const backup = await api.cloudBackupNow();
       show(backup.ok ? 'OneDrive 首次加密备份成功。\n' + backup.file + '\n后续将每日备份，并检测数据变更。' : '设置完成，但首次备份失败：' + (backup.message || '未知错误'));
     } catch (error) { fail('设置 OneDrive 失败：', error); }
   };
   root.querySelector('.cloud-now').onclick = async () => {
-    show('正在创建 OneDrive 加密备份…');
+    show('正在创建 OneDrive 加密备份…', [], { autoClose: false });
     try {
       const result = await api.cloudBackupNow();
       show(result.ok ? 'OneDrive 加密备份成功。\n' + result.file : '云备份失败：' + (result.message || '未知错误'));
@@ -152,7 +170,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const password = await askPassword('请输入创建该备份时设置的独立备份密码：');
       if (!password) return show('已取消恢复。');
       if (!await askConfirm('恢复会覆盖当前系统中的业务数据。请确认已停止其他电脑上的录入操作。确定继续吗？')) return show('已取消恢复。');
-      show('请选择要恢复的备份文件…');
+      show('请选择要恢复的备份文件…', [], { autoClose: false });
       const result = await api.cloudRestore(password);
       if (result.ok) show('数据恢复成功，系统即将重新载入。');
       else if (!result.canceled) show('恢复失败：' + (result.message || '未知错误'));
@@ -160,7 +178,7 @@ window.addEventListener('DOMContentLoaded', () => {
     } catch (error) { fail('恢复失败：', error); }
   };
   root.querySelector('.history').onclick = async () => {
-    show('正在读取更新记录…');
+    show('正在读取更新记录…', [], { autoClose: false });
     try {
       const rows = await api.history();
       const content = rows.length ? rows.map(row => new Date(row.time).toLocaleString() + ' · ' + row.message).join('\n') : '暂时没有更新记录';
@@ -180,22 +198,23 @@ window.addEventListener('DOMContentLoaded', () => {
           }
         } catch (error) { fail('下载失败：', error); }
       }],
-      ['稍后', () => panel.style.display = 'none', true]
-    ]);
+      ['稍后', () => closePanel(), true]
+    ], { autoClose: false });
     else if (status.state === 'downloaded') { downloadFinished = true; show('更新包已下载。点击安装后会先自动创建本地加密备份。', [
       ['备份并重启安装', async () => {
-        show('正在备份数据并准备安装…');
+        show('正在备份数据并准备安装…', [], { autoClose: false });
         try {
           const result = await api.install();
           if (result.ok) show('数据备份完成，正在关闭软件并启动安装程序…');
           else show('已取消安装：' + (result.message || '备份失败'));
         } catch (error) { fail('启动安装失败：', error); }
       }],
-      ['稍后', () => panel.style.display = 'none', true]
-    ]); }
+      ['稍后', () => closePanel(), true]
+    ], { autoClose: false }); }
     else if (status.state === 'downloading') showDownloadProgress(status);
     else if (status.state === 'update-failed') show(status.message || '上次更新可能未成功，备份文件仍保留。', [['打开备份文件夹', () => api.openBackups()]]);
-    else if (['checking', 'error', 'none', 'dev', 'cloud-backup', 'cloud-error'].includes(status.state)) show(status.message || '在线更新');
+    else if (status.state === 'checking') show(status.message || '正在检查更新…', [], { autoClose: false });
+    else if (['error', 'none', 'dev', 'cloud-backup', 'cloud-error'].includes(status.state)) show(status.message || '在线更新');
   });
   api.cloudStatus().then(status => {
     if (status.configured) show('OneDrive 已配置。上次备份：' + (status.lastBackupAt || '尚无记录'));
