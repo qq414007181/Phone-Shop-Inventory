@@ -455,11 +455,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.36</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.37</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">POS 结算收款弹窗</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">财务报表增加按日查询</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -1251,6 +1251,7 @@
                                     <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm cursor-pointer"><input type="checkbox" name="fin-date-mode" value="all" onchange="setFinanceDateMode(this)" class="accent-blue-600">全部</label>
                                     <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm cursor-pointer"><input type="checkbox" name="fin-date-mode" value="year" onchange="setFinanceDateMode(this)" class="accent-blue-600">按年</label>
                                     <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm cursor-pointer"><input type="checkbox" name="fin-date-mode" value="month" onchange="setFinanceDateMode(this)" class="accent-blue-600">按月</label>
+                                    <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm cursor-pointer"><input type="checkbox" name="fin-date-mode" value="date" onchange="setFinanceDateMode(this)" class="accent-blue-600">按日</label>
                                 </div>
                             </div>
                             <div id="fin-year-wrap" class="hidden">
@@ -1261,6 +1262,10 @@
                                 <label for="fin-month" class="block text-xs font-semibold text-slate-500 mb-1.5">选择月份</label>
                                 <input type="month" id="fin-month" onchange="updateFinanceDateQueryValue()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                             </div>
+                            <div id="fin-day-wrap" class="hidden">
+                                <label for="fin-day" class="block text-xs font-semibold text-slate-500 mb-1.5">选择日期</label>
+                                <input type="date" id="fin-day" onchange="updateFinanceDateQueryValue()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
                             <button type="button" onclick="clearFinanceFilters()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium transition">
                                 <i class="fa-solid fa-rotate-left mr-1.5"></i>清除搜索与类型
                             </button>
@@ -1268,7 +1273,7 @@
                             <button type="button" onclick="toggleSalesPrintEditor()" class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-medium"><i class="fa-solid fa-sliders mr-1"></i>打印报表设置</button>
                             <button type="button" onclick="printSalesReport()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium"><i class="fa-solid fa-eye mr-1"></i>预览销售报表</button>
                         </div>
-                        <p class="text-[11px] text-slate-400">不勾选时默认显示当日记录；勾选全部、按年或按月后自动保存，再次点击同一勾选框可取消并恢复当日记录。搜索支持订单号、IMEI、机型、客户姓名、联系电话及备注。</p>
+                        <p class="text-[11px] text-slate-400">不勾选时默认显示当日记录；勾选全部、按年、按月或按日后自动保存，再次点击同一勾选框可取消并恢复当日记录。搜索支持订单号、IMEI、机型、客户姓名、联系电话及备注。</p>
                         <div id="sales-print-editor" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2"><div><h4 class="font-semibold text-slate-800 text-sm">销售报表打印排版</h4><p class="text-xs text-slate-500 mt-1">勾选需要打印的列，使用上下按钮调整列顺序；可修改列标题和每列宽度（%）。</p></div><button type="button" onclick="resetSalesPrintLayout()" class="text-xs text-indigo-700 hover:underline">恢复默认排列</button></div>
                             <div class="flex flex-wrap items-center gap-2 text-sm text-slate-700">
@@ -2113,6 +2118,16 @@
         /* ==================== 首页系统公告与操作演示 ==================== */
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
+            {
+                version: '1.0.37',
+                date: '2027-01-01',
+                title: '财务报表增加按日查询',
+                items: [
+                    '财务流水报表查询方式增加「按日」勾选框，可选择具体日期查询当天流水。',
+                    '不勾选时仍默认显示当日记录；勾选全部、按年、按月或按日后自动保存，再次点击同一勾选框可取消并恢复当日记录。',
+                    '财务列表、筛选统计和销售报表预览/打印都会跟随所选日期。'
+                ]
+            },
             {
                 version: '1.0.36',
                 date: '2027-01-01',
@@ -4514,7 +4529,7 @@
             const fallback = defaultFinanceDateQuery();
             const query = value && typeof value === 'object' ? value : {};
             return {
-                mode: ['all', 'year', 'month', 'day'].includes(query.mode) ? query.mode : 'day',
+                mode: ['all', 'year', 'month', 'date', 'day'].includes(query.mode) ? query.mode : 'day',
                 year: /^\d{4}$/.test(String(query.year || '')) ? String(query.year) : fallback.year,
                 month: /^\d{4}-\d{2}$/.test(String(query.month || '')) ? String(query.month) : fallback.month,
                 day: /^\d{4}-\d{2}-\d{2}$/.test(String(query.day || '')) ? String(query.day) : fallback.day
@@ -4543,8 +4558,11 @@
             }
             const monthInput = document.getElementById('fin-month');
             if (monthInput) monthInput.value = normalized.month;
+            const dayInput = document.getElementById('fin-day');
+            if (dayInput) dayInput.value = normalized.day;
             document.getElementById('fin-year-wrap')?.classList.toggle('hidden', normalized.mode !== 'year');
             document.getElementById('fin-month-wrap')?.classList.toggle('hidden', normalized.mode !== 'month');
+            document.getElementById('fin-day-wrap')?.classList.toggle('hidden', normalized.mode !== 'date');
             return normalized;
         }
         function ensureFinanceDateQueryLoaded() {
@@ -4560,14 +4578,14 @@
                 mode: checked ? checked.value : 'day',
                 year: document.getElementById('fin-year')?.value,
                 month: document.getElementById('fin-month')?.value,
-                day: getTodayStr(0)
+                day: document.getElementById('fin-day')?.value || getTodayStr(0)
             });
         }
         function setFinanceDateMode(input) {
             ensureFinanceDateQueryLoaded();
             const query = currentFinanceDateQueryFromControls();
             // 勾选框可取消：取消勾选后恢复默认当日记录；勾选其它方式时互斥切换。
-            query.mode = input && input.checked && ['all', 'year', 'month'].includes(input.value) ? input.value : 'day';
+            query.mode = input && input.checked && ['all', 'year', 'month', 'date'].includes(input.value) ? input.value : 'day';
             saveFinanceDateQuery(query);
             syncFinanceDateQueryControls(query);
             financePage = 1;
@@ -4590,6 +4608,7 @@
                 const lastDay = new Date(year, month, 0).getDate();
                 return { from: `${query.month}-01`, to: `${query.month}-${String(lastDay).padStart(2, '0')}`, mode: query.mode, value: query.month };
             }
+            if (query.mode === 'date') return { from: query.day, to: query.day, mode: query.mode, value: query.day };
             if (query.mode === 'day') { const today = getTodayStr(0); return { from: today, to: today, mode: query.mode, value: today }; }
             return { from: '', to: '', mode: 'all', value: '' };
         }
