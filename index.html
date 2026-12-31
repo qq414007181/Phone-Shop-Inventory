@@ -156,6 +156,17 @@
                         </div>
                     </div>
 
+                    <div id="register-shop-wrap" class="hidden">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">店铺名称</label>
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                                <i class="fa-solid fa-store"></i>
+                            </span>
+                            <input type="text" id="register-shop-name" maxlength="40" autocomplete="organization" placeholder="请输入店铺名称（选填）"
+                                class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                        </div>
+                    </div>
+
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">登录密码</label>
                         <div class="relative">
@@ -255,7 +266,7 @@
                 <div class="w-11 h-11 rounded-2xl bg-emerald-600 flex items-center justify-center text-xl shadow-lg shadow-emerald-600/30"><i class="fa-solid fa-cash-register"></i></div>
                 <div class="hidden md:block">
                     <div class="font-bold leading-tight">POS 工作台</div>
-                    <div class="text-[11px] text-slate-400">智联手机店 · <span id="pos-workspace-user">收银员</span></div>
+                    <div class="text-[11px] text-slate-400"><span id="pos-workspace-shop">智联手机店</span> · <span id="pos-workspace-user">收银员</span></div>
                 </div>
             </div>
             <nav class="flex items-center gap-2">
@@ -356,7 +367,7 @@
                     <i class="fa-solid fa-mobile-screen-button"></i>
                 </div>
                 <div>
-                    <div class="text-white font-bold text-sm tracking-wide">智联手机店</div>
+                    <div class="text-white font-bold text-sm tracking-wide" id="sidebar-shop-name">智联手机店</div>
                     <div class="text-[11px] text-slate-400">进销存管理 v2.0</div>
                 </div>
             </div>
@@ -444,11 +455,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.27</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.28</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">登录注册与库存导入日期</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">管理员店铺数据隔离</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -1528,24 +1539,67 @@
             if (changed || localStorage.getItem(STORAGE_KEYS.USERS) === null) {
                 localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
             }
-            localStorage.removeItem(STORAGE_KEYS.AUTH);
-            // 业务数据：全新安装为空，不再预置演示数据；存量数据原样保留
-            [STORAGE_KEYS.PHONES, STORAGE_KEYS.ORDERS, STORAGE_KEYS.LOGS].forEach(key => {
-                if (localStorage.getItem(key) === null) localStorage.setItem(key, '[]');
+            // 店铺隔离：每个管理员对应独立 shopId；存量业务数据归入原第一个管理员店铺。
+            const firstAdmin = users.find(user => user.role === 'admin');
+            users.forEach(user => {
+                if (!user.shopId) {
+                    user.shopId = user === firstAdmin || user.role !== 'admin'
+                        ? (firstAdmin ? (firstAdmin.shopId || 'shop_legacy') : 'shop_legacy')
+                        : createShopId();
+                    changed = true;
+                }
+                if (user.role === 'admin' && !user.shopName) { user.shopName = user.username + '的店铺'; changed = true; }
             });
+            if (firstAdmin && !firstAdmin.shopId) { firstAdmin.shopId = 'shop_legacy'; changed = true; }
+            if (changed) localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+            localStorage.removeItem(STORAGE_KEYS.AUTH);
+            if (firstAdmin) {
+                const legacyShopId = firstAdmin.shopId || 'shop_legacy';
+                [STORAGE_KEYS.PHONES, STORAGE_KEYS.ORDERS, STORAGE_KEYS.LOGS, STORAGE_KEYS.PRODUCT_CATALOG, STORAGE_KEYS.POS_HELD_ORDERS, 'ps_sales_print_layout_v1', 'ps_sales_report_width_mm_v1'].forEach(key => {
+                    const scopedKey = key + '__' + legacyShopId;
+                    if (localStorage.getItem(scopedKey) === null && localStorage.getItem(key) !== null) {
+                        localStorage.setItem(scopedKey, localStorage.getItem(key));
+                    }
+                    localStorage.removeItem(key);
+                });
+            }
         }
 
+        function createShopId() {
+            const bytes = new Uint8Array(8);
+            crypto.getRandomValues(bytes);
+            return 'shop_' + [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+        function getSessionUserRecord() {
+            const username = sessionStorage.getItem(STORAGE_KEYS.SESSION);
+            if (!username) return null;
+            return readStoredJson(STORAGE_KEYS.USERS, []).find(user => user.username === username && user.active !== false) || null;
+        }
+        function getCurrentShopId() {
+            const user = getSessionUserRecord();
+            return user && user.shopId ? user.shopId : null;
+        }
+        function getCurrentShopName() {
+            const user = getSessionUserRecord();
+            if (!user) return '智联手机店';
+            if (user.shopName) return user.shopName;
+            const admin = readStoredJson(STORAGE_KEYS.USERS, []).find(item => item.role === 'admin' && item.shopId === user.shopId);
+            return (admin && admin.shopName) || '智联手机店';
+        }
+        function shopStorageKey(baseKey) {
+            return baseKey + '__' + (getCurrentShopId() || 'none');
+        }
         const db = {
-            getPhones: () => JSON.parse(localStorage.getItem(STORAGE_KEYS.PHONES) || '[]'),
-            savePhones: (data) => localStorage.setItem(STORAGE_KEYS.PHONES, JSON.stringify(data)),
-            getOrders: () => JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS) || '[]'),
-            saveOrders: (data) => localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(data)),
-            getLogs: () => JSON.parse(localStorage.getItem(STORAGE_KEYS.LOGS) || '[]'),
-            saveLogs: (data) => localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(data)),
+            getPhones: () => getCurrentShopId() ? JSON.parse(localStorage.getItem(shopStorageKey(STORAGE_KEYS.PHONES)) || '[]') : [],
+            savePhones: (data) => { if (getCurrentShopId()) localStorage.setItem(shopStorageKey(STORAGE_KEYS.PHONES), JSON.stringify(data)); },
+            getOrders: () => getCurrentShopId() ? JSON.parse(localStorage.getItem(shopStorageKey(STORAGE_KEYS.ORDERS)) || '[]') : [],
+            saveOrders: (data) => { if (getCurrentShopId()) localStorage.setItem(shopStorageKey(STORAGE_KEYS.ORDERS), JSON.stringify(data)); },
+            getLogs: () => getCurrentShopId() ? JSON.parse(localStorage.getItem(shopStorageKey(STORAGE_KEYS.LOGS)) || '[]') : [],
+            saveLogs: (data) => { if (getCurrentShopId()) localStorage.setItem(shopStorageKey(STORAGE_KEYS.LOGS), JSON.stringify(data)); },
             getUsers: () => JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]'),
             saveUsers: (data) => localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(data)),
-            getPosHeldOrders: () => { const value = readStoredJson(STORAGE_KEYS.POS_HELD_ORDERS, []); return Array.isArray(value) ? value : []; },
-            savePosHeldOrders: (data) => localStorage.setItem(STORAGE_KEYS.POS_HELD_ORDERS, JSON.stringify(data))
+            getPosHeldOrders: () => { if (!getCurrentShopId()) return []; const value = readStoredJson(shopStorageKey(STORAGE_KEYS.POS_HELD_ORDERS), []); return Array.isArray(value) ? value : []; },
+            savePosHeldOrders: (data) => { if (getCurrentShopId()) localStorage.setItem(shopStorageKey(STORAGE_KEYS.POS_HELD_ORDERS), JSON.stringify(data)); }
         };
 
         /* ==================== 通用 UI 工具 ==================== */
@@ -1648,6 +1702,8 @@
             const user = getCurrentUser();
             if (!user) return;
             document.getElementById('sidebar-username').textContent = user.username;
+            const sidebarShop = document.getElementById('sidebar-shop-name'); if (sidebarShop) sidebarShop.textContent = getCurrentShopName();
+            const posShop = document.getElementById('pos-workspace-shop'); if (posShop) posShop.textContent = getCurrentShopName();
             document.querySelectorAll('.sidebar-link').forEach(button => {
                 const page = button.dataset.page;
                 button.classList.toggle('hidden', page === 'settings' ? user.role !== 'admin' : !hasPagePermission(page));
@@ -1703,6 +1759,7 @@
             authMode = users.length === 0 ? 'setup' : (requestedMode === 'register' ? 'register' : 'login');
             pendingChangeUser = null;
             document.getElementById('login-confirm-wrap').classList.toggle('hidden', authMode === 'login');
+            document.getElementById('register-shop-wrap').classList.toggle('hidden', authMode === 'login');
             document.getElementById('login-remember-wrap').classList.toggle('hidden', authMode !== 'login');
             document.getElementById('login-username').disabled = false;
             document.getElementById('login-password').value = '';
@@ -1713,21 +1770,21 @@
             if (switchWrap) switchWrap.classList.toggle('hidden', authMode === 'setup');
             if (authMode === 'setup') {
                 document.getElementById('login-subtitle').textContent = '首次使用，请注册管理员账号';
-                document.getElementById('login-hint').textContent = '首次注册的账号为管理员账号，请设置账号和至少 8 位密码。';
+                document.getElementById('login-hint').textContent = '首次注册的账号为管理员账号，并创建属于该管理员的独立店铺系统。';
                 document.getElementById('login-submit').innerHTML = '注册管理员账号并进入系统 <i class="fa-solid fa-arrow-right ml-1.5"></i>';
                 if (!document.getElementById('login-username').value) document.getElementById('login-username').value = 'admin';
             } else if (authMode === 'register') {
-                document.getElementById('login-subtitle').textContent = '注册新账号';
-                document.getElementById('login-hint').textContent = '注册成功后可直接登录使用；新账号默认为店员权限，管理员可在系统设置中调整。';
-                document.getElementById('login-submit').innerHTML = '注册并进入系统 <i class="fa-solid fa-arrow-right ml-1.5"></i>';
+                document.getElementById('login-subtitle').textContent = '注册管理员账号';
+                document.getElementById('login-hint').textContent = '注册只能创建管理员账号；每个管理员对应自己独立的店铺系统，数据互不共享。';
+                document.getElementById('login-submit').innerHTML = '注册管理员账号并进入系统 <i class="fa-solid fa-arrow-right ml-1.5"></i>';
                 document.getElementById('auth-switch-text').textContent = '已有账号？';
                 document.getElementById('auth-switch-btn').textContent = '返回登录';
             } else {
                 document.getElementById('login-subtitle').textContent = '专业IMEI串号级数码零售管理系统';
-                document.getElementById('login-hint').textContent = '请使用账号登录；没有账号可先注册新账号。';
+                document.getElementById('login-hint').textContent = '请使用账号登录；没有管理员账号可先注册，注册后进入自己的店铺系统。';
                 document.getElementById('login-submit').innerHTML = '安全登录系统 <i class="fa-solid fa-arrow-right ml-1.5"></i>';
                 document.getElementById('auth-switch-text').textContent = '还没有账号？';
-                document.getElementById('auth-switch-btn').textContent = '注册新账号';
+                document.getElementById('auth-switch-btn').textContent = '注册管理员账号';
             }
         }
         function toggleAuthMode() {
@@ -1740,6 +1797,7 @@
         }
         function enterApp(user) {
             sessionStorage.setItem(STORAGE_KEYS.SESSION, user.username);
+            if (typeof resetShopSessionState === 'function') resetShopSessionState();
             document.getElementById('login-password').value = '';
             document.getElementById('login-confirm').value = '';
             showApp();
@@ -1756,7 +1814,7 @@
                 if (password !== confirm) return showToast('两次输入的密码不一致', 'error');
                 if (authMode === 'setup') {
                     if (!/^[a-zA-Z0-9_\-\u4e00-\u9fa5]{3,24}$/.test(userName)) return showToast('账号需为3-24位字母、数字、下划线、短横线或中文', 'error');
-                    const admin = { username: userName, role: 'admin', active: true, permissions: ALL_MODULES.slice(), registeredAt: getNowTimeStr() };
+                    const admin = { username: userName, role: 'admin', active: true, permissions: ALL_MODULES.slice(), shopId: createShopId(), shopName: document.getElementById('register-shop-name').value.trim() || (userName + '的店铺'), registeredAt: getNowTimeStr() };
                     setUserPassword(admin, password);
                     db.saveUsers([admin]);
                     prepareAuthView();
@@ -1773,21 +1831,22 @@
             }
             if (authMode === 'register') {
                 if (!/^[a-zA-Z0-9_\-\u4e00-\u9fa5]{3,24}$/.test(userName)) return showToast('账号需为3-24位字母、数字、下划线、短横线或中文', 'error');
-                if (password.length < 6) return showToast('注册密码至少需要 6 位', 'error');
+                if (password.length < 8) return showToast('管理员注册密码至少需要 8 位', 'error');
                 if (password !== confirm) return showToast('两次输入的密码不一致', 'error');
                 const users = db.getUsers();
                 if (users.some(item => item.username.toLowerCase() === userName.toLowerCase())) return showToast('该账号名称已存在，请换一个账号', 'error');
-                const isFirstUser = users.length === 0;
                 const registeredUser = {
                     username: userName,
-                    role: isFirstUser ? 'admin' : 'staff',
+                    role: 'admin',
                     active: true,
-                    permissions: isFirstUser ? ALL_MODULES.slice() : ['dashboard', 'inventory', 'purchase', 'sale', 'return', 'exchange'],
+                    permissions: ALL_MODULES.slice(),
+                    shopId: createShopId(),
+                    shopName: document.getElementById('register-shop-name').value.trim() || (userName + '的店铺'),
                     registeredAt: getNowTimeStr()
                 };
                 setUserPassword(registeredUser, password);
                 db.saveUsers([...users, registeredUser]);
-                showToast(isFirstUser ? '管理员账号注册成功' : '注册成功，已为您登录', 'success');
+                showToast('管理员账号注册成功，已进入您的店铺系统', 'success');
                 return enterApp(registeredUser);
             }
             const user = db.getUsers().find(item => item.username === userName && item.active !== false && verifyPassword(item, password));
@@ -1979,6 +2038,16 @@
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
             {
+                version: '1.0.28',
+                date: '2026-12-31',
+                title: '管理员店铺数据隔离',
+                items: [
+                    '用户注册只能注册管理员账号，每个管理员账号对应自己独立的店铺系统。',
+                    '不同管理员在同一台电脑登录时，库存、订单、财务流水、POS 挂单和商品目录完全隔离，不会进入同一个店铺。',
+                    '原有店铺数据自动归入原管理员账号；新注册管理员从空白店铺开始。店员子账号仍由所属店铺管理员创建和管理。'
+                ]
+            },
+            {
                 version: '1.0.27',
                 date: '2026-12-31',
                 title: '登录注册与库存导入日期',
@@ -2126,8 +2195,8 @@
         const OPERATION_DEMO_STEPS = [
             {
                 icon: 'fa-user-shield', title: '首次注册管理员与登录', page: 'settings', pageLabel: '去系统设置',
-                summary: '首次使用注册的账号为管理员账号，之后注册的账号为店员账号。',
-                details: ['首次打开软件时，注册 3–24 位管理员账号。', '设置至少 8 位管理员密码，并再次输入确认。', '点击「注册管理员账号并进入系统」；以后可用「记住账号密码」方便登录。', '新店员可在登录页注册账号，注册成功后直接登录；管理员可在系统设置中调整权限。'],
+                summary: '注册只能创建管理员账号，每个管理员对应自己独立的店铺系统。',
+                details: ['首次打开软件时，注册 3–24 位管理员账号并填写店铺名称。', '设置至少 8 位管理员密码，并再次输入确认。', '点击「注册管理员账号并进入系统」；以后可用「记住账号密码」方便登录。', '其他管理员注册后进入自己的空白店铺；店员子账号由所属店铺管理员在系统设置中创建。'],
                 note: '管理员账号名不能在系统设置中修改；请妥善保存管理员账号和密码。'
             },
             {
@@ -2789,13 +2858,13 @@
 
         function getPurchaseCatalog() {
             try {
-                const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.PRODUCT_CATALOG) || '[]');
+                const saved = JSON.parse(localStorage.getItem(shopStorageKey(STORAGE_KEYS.PRODUCT_CATALOG)) || '[]');
                 return Array.isArray(saved) ? saved : [];
             } catch (_) { return []; }
         }
 
         function savePurchaseCatalog(catalog) {
-            localStorage.setItem(STORAGE_KEYS.PRODUCT_CATALOG, JSON.stringify(catalog));
+            if (getCurrentShopId()) localStorage.setItem(shopStorageKey(STORAGE_KEYS.PRODUCT_CATALOG), JSON.stringify(catalog));
         }
 
         function rememberPurchaseProduct(brandValue, modelValue) {
@@ -3230,6 +3299,15 @@
         let posSearchActiveIndex = 0;
         let lastPosReceipt = null;
         let activePosHeldOrderId = null;
+        function resetShopSessionState() {
+            saleCart = [];
+            posCart = [];
+            activePosHeldOrderId = null;
+            if (typeof updatePosHeldCount === 'function') updatePosHeldCount();
+            if (typeof updateBrandFilterOptions === 'function') updateBrandFilterOptions();
+            if (typeof renderPurchaseBrandSuggestions === 'function') renderPurchaseBrandSuggestions();
+            if (typeof renderPurchaseModelSuggestions === 'function') renderPurchaseModelSuggestions();
+        }
         let posSearchInputStartedAt = 0;
         let posSearchPreviousValue = '';
 
@@ -3711,7 +3789,7 @@
             return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>POS 收银小票</title>
             <style>*{box-sizing:border-box}body{font-family:Arial,'Microsoft YaHei',sans-serif;color:#111;margin:0;background:#f1f5f9}.receipt{width:72mm;margin:0 auto;background:#fff;padding:5mm 4mm}h1{font-size:18px;text-align:center;margin:0}.sub{text-align:center;color:#555;font-size:11px;margin:4px 0 10px}.line{border-top:1px dashed #999;margin:9px 0}.row{display:flex;justify-content:space-between;gap:8px;font-size:12px;line-height:1.55}.muted{color:#666;font-size:11px;line-height:1.5}.item{padding:6px 0;border-bottom:1px dotted #ddd}.total{font-size:17px;font-weight:800}.thanks{text-align:center;font-size:12px;margin-top:12px}.warranty{font-size:10.5px;line-height:1.55;color:#333}.warranty-title{font-size:12px;font-weight:700;text-align:center;margin-bottom:4px}.warranty p{margin:2px 0}@media print{body{background:#fff}.receipt{width:72mm;margin:0}@page{size:80mm auto;margin:0}}</style></head>
             <body><div class="receipt">
-                <h1>智联手机店</h1><div class="sub">POS 收银小票</div>
+                <h1>${escapeSaleText(getCurrentShopName())}</h1><div class="sub">POS 收银小票</div>
                 <div class="row"><span>订单批次</span><span>${escapeSaleText(receipt.batchId)}</span></div>
                 <div class="row"><span>收款时间</span><span>${escapeSaleText(receipt.time)}</span></div>
                 <div class="row"><span>收银员</span><span>${escapeSaleText(receipt.cashier || '-')}</span></div>
@@ -4257,7 +4335,7 @@
         ];
         function getSalesPrintLayout() {
             try {
-                const saved = JSON.parse(localStorage.getItem('ps_sales_print_layout_v1') || 'null');
+                const saved = JSON.parse(localStorage.getItem(shopStorageKey('ps_sales_print_layout_v1')) || 'null');
                 if (Array.isArray(saved) && saved.length) {
                     const byKey = new Map(saved.map(x => [x.key, x]));
                     const merged = [...saved.filter(x => SALES_PRINT_DEFAULT_FIELDS.some(d => d.key === x.key)), ...SALES_PRINT_DEFAULT_FIELDS.filter(d => !byKey.has(d.key)).map(x => ({...x}))];
@@ -4268,14 +4346,14 @@
             } catch (e) {}
             return SALES_PRINT_DEFAULT_FIELDS.map(x => ({...x}));
         }
-        function saveSalesPrintLayout(layout) { localStorage.setItem('ps_sales_print_layout_v1', JSON.stringify(layout)); }
+        function saveSalesPrintLayout(layout) { if (getCurrentShopId()) localStorage.setItem(shopStorageKey('ps_sales_print_layout_v1'), JSON.stringify(layout)); }
         function getSalesReportWidthMm() {
-            const saved = Number(localStorage.getItem('ps_sales_report_width_mm_v1'));
+            const saved = Number(localStorage.getItem(shopStorageKey('ps_sales_report_width_mm_v1')));
             return saved >= 100 && saved <= 210 ? saved : 194;
         }
         function updateSalesReportWidth(value) {
             const width = Math.min(210, Math.max(100, Math.round(Number(value) || 194)));
-            localStorage.setItem('ps_sales_report_width_mm_v1', String(width));
+            if (getCurrentShopId()) localStorage.setItem(shopStorageKey('ps_sales_report_width_mm_v1'), String(width));
             const input = document.getElementById('sales-report-width'); if (input) input.value = width;
             showToast(`报表总宽度已设为 ${width}mm`, 'success');
         }
@@ -4295,7 +4373,7 @@
         function toggleSalesPrintEditor() { const el=document.getElementById('sales-print-editor'); el.classList.toggle('hidden'); renderSalesPrintEditor(); }
         function updateSalesPrintField(index, key, value) { const layout=getSalesPrintLayout(); if(!layout[index])return; layout[index][key]=key==='width' ? Math.min(60, Math.max(2, Math.round(Number(value)||10))) : value; saveSalesPrintLayout(layout); if(key==='width') renderSalesPrintEditor(); }
         function moveSalesPrintField(index, delta) { const layout=getSalesPrintLayout(), target=index+delta; if(target<0||target>=layout.length)return; [layout[index],layout[target]]=[layout[target],layout[index]]; saveSalesPrintLayout(layout); renderSalesPrintEditor(); }
-        function resetSalesPrintLayout() { saveSalesPrintLayout(SALES_PRINT_DEFAULT_FIELDS.map(x=>({...x}))); localStorage.removeItem('ps_sales_report_width_mm_v1'); renderSalesPrintEditor(); showToast('打印列与报表宽度已恢复默认','success'); }
+        function resetSalesPrintLayout() { saveSalesPrintLayout(SALES_PRINT_DEFAULT_FIELDS.map(x=>({...x}))); localStorage.removeItem(shopStorageKey('ps_sales_report_width_mm_v1')); renderSalesPrintEditor(); showToast('打印列与报表宽度已恢复默认','success'); }
         function getSalesReportRows() {
             const orders=db.getOrders(), logs=db.getLogs();
             const q=(document.getElementById('fin-search')?.value||'').trim().toLowerCase();
@@ -4448,8 +4526,7 @@
             const newPwd = document.getElementById('pwd-new').value;
             const confPwd = document.getElementById('pwd-confirm').value;
             const users = db.getUsers();
-            const adminUser = users.find(user => user.username === sessionStorage.getItem(STORAGE_KEYS.SESSION) && user.role === 'admin')
-                || users.find(user => user.role === 'admin');
+            const adminUser = users.find(user => user.username === sessionStorage.getItem(STORAGE_KEYS.SESSION) && user.role === 'admin');
             if (!adminUser || !verifyPassword(adminUser, oldPwd)) {
                 showToast('原密码输入不正确', 'error');
                 return;
@@ -4478,7 +4555,8 @@
 
         function renderUserManagement() {
             if (!isAdmin()) return;
-            const users = db.getUsers();
+            const currentUser = getCurrentUser();
+            const users = db.getUsers().filter(user => user.shopId === currentUser.shopId);
             const list = document.getElementById('user-management-list');
             document.getElementById('user-count').textContent = `${users.length} 个账号`;
             list.innerHTML = users.map(user => {
@@ -4509,7 +4587,7 @@
             if (users.some(user => user.username.toLowerCase() === username.toLowerCase())) return showToast('该账号名称已存在', 'error');
             if (password.length < 6) return showToast('初始密码至少需要6位', 'error');
             const permissions = [...document.querySelectorAll('#new-user-permissions input:checked')].map(input => input.value);
-            const newUser = { username, role: 'staff', active: true, permissions }; setUserPassword(newUser, password); users.push(newUser);
+            const newUser = { username, role: 'staff', active: true, permissions, shopId: getCurrentUser().shopId, shopName: getCurrentShopName(), registeredAt: getNowTimeStr() }; setUserPassword(newUser, password); users.push(newUser);
             db.saveUsers(users);
             this.reset();
             renderUserManagement();
@@ -4524,7 +4602,7 @@
             const username = card.dataset.userCard;
             const users = db.getUsers();
             const user = users.find(item => item.username === username);
-            if (!user || user.role === 'admin') return;
+            if (!user || user.role === 'admin' || user.shopId !== getCurrentUser().shopId) return;
             if (button.hasAttribute('data-save-user')) {
                 user.permissions = [...card.querySelectorAll('[data-permission]:checked')].map(input => input.dataset.permission);
                 user.active = !!card.querySelector('[data-user-active]')?.checked;
@@ -4540,7 +4618,7 @@
                 showToast('子账号密码已重置', 'success');
             } else if (button.hasAttribute('data-delete-user')) {
                 openConfirm('删除子账号', `确定删除子账号“${username}”吗？该账号将无法继续登录。`, () => {
-                    db.saveUsers(db.getUsers().filter(item => item.username !== username));
+                    db.saveUsers(db.getUsers().filter(item => !(item.username === username && item.shopId === getCurrentUser().shopId)));
                     renderUserManagement();
                     showToast('子账号已删除', 'success');
                 });
@@ -4570,7 +4648,7 @@
                 db.saveOrders([]);
                 db.saveLogs([]);
                 db.savePosHeldOrders([]);
-                localStorage.removeItem(STORAGE_KEYS.PRODUCT_CATALOG);
+                localStorage.removeItem(shopStorageKey(STORAGE_KEYS.PRODUCT_CATALOG));
                 renderDashboard();
                 showToast('业务数据已清空', 'success');
             });
