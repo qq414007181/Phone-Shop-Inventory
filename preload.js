@@ -41,15 +41,47 @@ window.addEventListener('DOMContentLoaded', () => {
     #desktop-update-widget .panel{display:none;min-width:300px;max-width:400px;max-height:60vh;overflow:auto;padding:12px;background:white;border:1px solid #d1d5db;border-radius:10px;box-shadow:0 5px 24px #0002;margin-bottom:8px;white-space:pre-wrap;line-height:1.55}
     #desktop-update-widget .panel input{width:100%;box-sizing:border-box;margin-top:8px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px}
     #desktop-update-widget .toolbar{display:flex;gap:4px;flex-wrap:wrap}
+    #desktop-update-widget .progress{display:none;margin-top:10px}
+    #desktop-update-widget .progress-track{height:10px;background:#e5e7eb;border-radius:999px;overflow:hidden}
+    #desktop-update-widget .progress-fill{height:100%;width:0%;background:#2563eb;border-radius:999px;transition:width .2s ease}
+    #desktop-update-widget .progress-meta{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:12px;color:#475569}
   `;
   document.head.appendChild(style);
   const root = document.createElement('div');
   root.id = 'desktop-update-widget';
-  root.innerHTML = '<div class="panel"><div class="msg"></div><div class="actions" style="margin-top:8px"></div></div><div class="toolbar"><button class="check">检查更新</button><button class="backup secondary">本地备份</button><button class="cloud secondary">设置 OneDrive</button><button class="cloud-now secondary">云端备份</button><button class="restore secondary">恢复数据</button><button class="history secondary">更新记录</button></div>';
+  root.innerHTML = '<div class="panel"><div class="msg"></div><div class="progress"><div class="progress-track"><div class="progress-fill"></div></div><div class="progress-meta"><span class="progress-percent">0.0%</span><span class="progress-detail">正在连接下载线路…</span></div></div><div class="actions" style="margin-top:8px"></div></div><div class="toolbar"><button class="check">检查更新</button><button class="backup secondary">本地备份</button><button class="cloud secondary">设置 OneDrive</button><button class="cloud-now secondary">云端备份</button><button class="restore secondary">恢复数据</button><button class="history secondary">更新记录</button></div>';
   document.body.appendChild(root);
   const panel = root.querySelector('.panel'), message = root.querySelector('.msg'), actions = root.querySelector('.actions');
+  const progressWrap = root.querySelector('.progress'), progressFill = root.querySelector('.progress-fill');
+  const progressPercent = root.querySelector('.progress-percent'), progressDetail = root.querySelector('.progress-detail');
+  let downloadFinished = false, progressPanelClosed = false;
+  const formatBytes = value => {
+    const bytes = Number(value) || 0;
+    if (bytes >= 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+    if (bytes >= 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return bytes + ' B';
+  };
+  const showDownloadProgress = status => {
+    const percent = Math.max(0, Math.min(100, Number(status && status.percent) || 0));
+    if (!progressPanelClosed) panel.style.display = 'block';
+    message.textContent = (status && status.message) || ('正在下载更新 ' + percent.toFixed(1) + '%');
+    progressWrap.style.display = 'block';
+    progressFill.style.width = percent + '%';
+    progressPercent.textContent = percent.toFixed(1) + '%';
+    const transferred = Number(status && status.transferred) || 0;
+    const total = Number(status && status.total) || 0;
+    const speed = Number(status && status.bytesPerSecond) || 0;
+    progressDetail.textContent = total > 0
+      ? formatBytes(transferred) + ' / ' + formatBytes(total) + (speed > 0 ? ' · ' + formatBytes(speed) + '/s' : '')
+      : (percent > 0 ? '正在下载…' : '正在连接下载线路…');
+    actions.replaceChildren();
+    const close = document.createElement('button'); close.textContent = '关闭'; close.className = 'secondary';
+    close.onclick = () => { progressPanelClosed = true; panel.style.display = 'none'; };
+    actions.appendChild(close);
+  };
   const show = (text, buttons = []) => {
-    panel.style.display = 'block'; message.textContent = text; actions.replaceChildren();
+    progressPanelClosed = false;
+    panel.style.display = 'block'; message.textContent = text; progressWrap.style.display = 'none'; actions.replaceChildren();
     buttons.forEach(([label, handler, secondary]) => {
       const button = document.createElement('button'); button.textContent = label;
       if (secondary) button.className = 'secondary'; button.onclick = handler; actions.appendChild(button);
@@ -138,16 +170,19 @@ window.addEventListener('DOMContentLoaded', () => {
   api.onStatus(status => {
     if (status.state === 'available') show('发现新版本 ' + status.version + '，是否下载？', [
       ['下载更新', async () => {
-        show('正在准备下载更新…');
+        downloadFinished = false; progressPanelClosed = false;
+        showDownloadProgress({ percent: 0, message: '正在准备下载更新…' });
         try {
           const result = await api.download();
           if (!result.ok) show('下载失败：' + (result.message || '请稍后重试'));
-          else if (!result.alreadyDownloaded) show('已开始下载更新，请稍候…');
+          else if (!result.alreadyDownloaded && !downloadFinished) {
+            showDownloadProgress({ percent: 100, message: '更新包已下载完成' });
+          }
         } catch (error) { fail('下载失败：', error); }
       }],
       ['稍后', () => panel.style.display = 'none', true]
     ]);
-    else if (status.state === 'downloaded') show('更新包已下载。点击安装后会先自动创建本地加密备份。', [
+    else if (status.state === 'downloaded') { downloadFinished = true; show('更新包已下载。点击安装后会先自动创建本地加密备份。', [
       ['备份并重启安装', async () => {
         show('正在备份数据并准备安装…');
         try {
@@ -157,9 +192,10 @@ window.addEventListener('DOMContentLoaded', () => {
         } catch (error) { fail('启动安装失败：', error); }
       }],
       ['稍后', () => panel.style.display = 'none', true]
-    ]);
+    ]); }
+    else if (status.state === 'downloading') showDownloadProgress(status);
     else if (status.state === 'update-failed') show(status.message || '上次更新可能未成功，备份文件仍保留。', [['打开备份文件夹', () => api.openBackups()]]);
-    else if (['checking', 'downloading', 'error', 'none', 'dev', 'cloud-backup', 'cloud-error'].includes(status.state)) show(status.message || '在线更新');
+    else if (['checking', 'error', 'none', 'dev', 'cloud-backup', 'cloud-error'].includes(status.state)) show(status.message || '在线更新');
   });
   api.cloudStatus().then(status => {
     if (status.configured) show('OneDrive 已配置。上次备份：' + (status.lastBackupAt || '尚无记录'));

@@ -374,7 +374,20 @@ autoUpdater.on('update-not-available', async info => {
   available = false; downloaded = false; targetVersion = null;
   await appendUpdateLog('current', '当前已是最新版本'); send('none', { version: info.version, message: '当前已是最新版本' });
 });
-autoUpdater.on('download-progress', progress => send('downloading', { percent: Math.round(progress.percent), message: '正在下载更新 ' + Math.round(progress.percent) + '%' }));
+let lastDownloadProgressAt = 0;
+autoUpdater.on('download-progress', progress => {
+  const percent = Math.max(0, Math.min(100, Number(progress.percent) || 0));
+  const now = Date.now();
+  if (percent < 100 && now - lastDownloadProgressAt < 150) return;
+  lastDownloadProgressAt = now;
+  send('downloading', {
+    percent,
+    transferred: Number(progress.transferred) || 0,
+    total: Number(progress.total) || 0,
+    bytesPerSecond: Number(progress.bytesPerSecond) || 0,
+    message: '正在下载更新 ' + percent.toFixed(1) + '%'
+  });
+});
 autoUpdater.on('update-downloaded', async info => {
   downloaded = true; targetVersion = info.version;
   await appendUpdateLog('downloaded', '更新包下载完成，等待安装', { targetVersion: info.version });
