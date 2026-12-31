@@ -455,11 +455,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.29</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.30</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">更新下载进度显示修复</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">店铺名称可修改</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -1363,6 +1363,23 @@
                         </div>
                     </div>
 
+                    <!-- 修改店铺名称 -->
+                    <div id="shop-name-card" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+                            <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-store text-blue-600 mr-2"></i>修改店铺名称</h3>
+                            <p class="text-xs text-slate-500 mt-1">只修改当前管理员所属店铺的名称，修改后左侧栏、POS 顶部和小票顶部同步更新。</p>
+                        </div>
+                        <form id="shop-name-form" class="p-6 space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">店铺名称</label>
+                                <input type="text" id="shop-name-input" required maxlength="40" autocomplete="organization" placeholder="请输入店铺名称" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div class="pt-2 flex justify-end">
+                                <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium shadow-sm">保存店铺名称</button>
+                            </div>
+                        </form>
+                    </div>
+
                     <!-- 修改管理员密码 -->
                     <div id="admin-password-card" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70">
@@ -1710,8 +1727,10 @@
             });
             const userManagementCard = document.getElementById('user-management-card');
             const passwordCard = document.getElementById('admin-password-card');
+            const shopNameCard = document.getElementById('shop-name-card');
             if (userManagementCard) userManagementCard.classList.toggle('hidden', user.role !== 'admin');
             if (passwordCard) passwordCard.classList.toggle('hidden', user.role !== 'admin');
+            if (shopNameCard) shopNameCard.classList.toggle('hidden', user.role !== 'admin');
             updatePosWorkspaceBar();
         }
 
@@ -2025,7 +2044,7 @@
             if (pageId === 'return') renderReturnFormOptions();
             if (pageId === 'exchange') renderExchangeFormOptions();
             if (pageId === 'finance') renderFinance();
-            if (pageId === 'settings') { refreshSystemInfo(); if (isAdmin()) renderUserManagement(); }
+            if (pageId === 'settings') { refreshSystemInfo(); if (isAdmin()) { refreshShopNameForm(); renderUserManagement(); } }
             updatePosWorkspaceBar();
         }
 
@@ -2037,6 +2056,15 @@
         /* ==================== 首页系统公告与操作演示 ==================== */
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
+            {
+                version: '1.0.30',
+                date: '2026-12-31',
+                title: '店铺名称可修改',
+                items: [
+                    '系统设置新增「修改店铺名称」，管理员可修改自己店铺的名称。',
+                    '修改后左侧栏、POS 顶部和收银小票顶部会同步显示新店铺名称，不影响库存、订单和财务数据。'
+                ]
+            },
             {
                 version: '1.0.29',
                 date: '2026-12-31',
@@ -4528,6 +4556,27 @@
             this.reset();
             refreshSystemInfo();
             showToast(result.backup && result.backup.ok ? 'OneDrive 独立密码已修改，并已用新密码生成新备份' : 'OneDrive 独立密码已修改，但立即备份失败，请点「云端备份」重试', result.backup && result.backup.ok ? 'success' : 'warning');
+        });
+        function refreshShopNameForm() {
+            const input = document.getElementById('shop-name-input');
+            if (input) input.value = getCurrentShopName();
+        }
+        document.getElementById('shop-name-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const currentUser = getCurrentUser();
+            if (!currentUser || currentUser.role !== 'admin') return showToast('只有管理员可以修改店铺名称', 'error');
+            const shopName = document.getElementById('shop-name-input').value.trim();
+            if (!shopName) return showToast('店铺名称不能为空', 'error');
+            if (shopName.length > 40) return showToast('店铺名称不能超过 40 个字符', 'error');
+            const users = db.getUsers();
+            let changed = false;
+            users.forEach(user => {
+                if (user.shopId === currentUser.shopId && user.shopName !== shopName) { user.shopName = shopName; changed = true; }
+            });
+            if (changed) db.saveUsers(users);
+            refreshShopNameForm();
+            applyUserAccess();
+            showToast(`店铺名称已修改为「${shopName}」`, 'success');
         });
         document.getElementById('password-form').addEventListener('submit', async function(e) {
             e.preventDefault();
