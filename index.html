@@ -477,11 +477,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.51</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.52</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">品牌型号官方写法词库扩充</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">修复 A6m 类型号与重复导入修正</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -2220,6 +2220,15 @@
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
             {
+                version: '1.0.52',
+                date: '2027-01-01',
+                title: '修复 A6m 类型号与重复导入修正',
+                items: [
+                    '修复 OPPO A6m、A6v 这类单字母系列加小写后缀的型号识别：a6m、a 6 m、A6 M 统一改为 A6m，a6v 改为 A6v。',
+                    '批量导入时串码已存在且在库的记录不再直接跳过，而是用导入文件的品牌、型号、规格、颜色、进货价、供应商更新原记录（型号先规范为官方写法），重新导入即可修正旧的错误写法；已售出记录仍跳过，不产生重复入库流水。'
+                ]
+            },
+            {
                 version: '1.0.51',
                 date: '2027-01-01',
                 title: '品牌型号官方写法词库扩充',
@@ -2969,6 +2978,7 @@
             }).join(' ');
             s = s.replace(/(\d) ([aestiAESTI])\b/g, (m, d, c) => d + c.toLowerCase());
             s = s.replace(/\b([A-Z]) (\d)/g, '$1$2');
+            s = s.replace(/\b([A-Z]\d+) ([A-Za-z])\b/g, (m, a, b) => a + b.toLowerCase());
             return s.replace(/\s+/g, ' ').trim();
         }
         function displayModelName(brand, model) {
@@ -3086,8 +3096,8 @@
                 const required=['imei','brand','model','storage','color','cost'];
                 const missing=required.filter(k=>idx[k]<0);
                 if(missing.length) throw new Error('缺少必需列：'+missing.map(k=>aliases[k][0]).join('、'));
-                const phones=db.getPhones(), existing=new Set(phones.map(p=>normalizeSerialCode(p.imei)));
-                const seen=new Set(), accepted=[], errors=[];
+                const phones=db.getPhones(), existing=new Map(phones.map(p=>[normalizeSerialCode(p.imei),p]));
+                const seen=new Set(), accepted=[], updates=[], errors=[];
                 rows.slice(1).forEach((r,i)=>{
                     const get=k=>idx[k]>=0?String(r[idx[k]]??'').trim():'';
                     const item={imei:normalizeSerialCode(get('imei')),brand:normalizeBrandCase(get('brand')),model:normalizeModelCase(get('model')),storage:get('storage'),color:get('color'),date:normalizeInventoryImportDate(get('date')),cost:get('cost').replace(/[¥,]/g,''),supplier:get('supplier'),note:get('note')};
@@ -3095,20 +3105,29 @@
                     if(!isValidSerialCode(item.imei)){errors.push(`第${line}行：串码无效，请填写6-32位字母、数字或连字符`);return;}
                     if(item.date===''){errors.push(`第${line}行：日期时间无效，系统无法自动补齐`);return;}
                     if(!item.brand||!item.model||!item.storage||!item.color||item.cost===''||!Number.isFinite(Number(item.cost))||Number(item.cost)<0){errors.push(`第${line}行：品牌、型号、规格、颜色或进货价无效`);return;}
-                    if(existing.has(item.imei)||seen.has(item.imei)){errors.push(`第${line}行：串码重复，已跳过 (${item.imei})`);return;}
-                    seen.add(item.imei); accepted.push(item);
+                    if(seen.has(item.imei)){errors.push(`第${line}行：文件内串码重复，已跳过 (${item.imei})`);return;}
+                    seen.add(item.imei);
+                    const existPhone=existing.get(item.imei);
+                    if(existPhone){
+                        if(existPhone.status==='在库'){updates.push({phone:existPhone,item});}
+                        else errors.push(`第${line}行：串码已存在且状态为${existPhone.status}，已跳过 (${item.imei})`);
+                        return;
+                    }
+                    accepted.push(item);
                 });
-                if(!accepted.length) throw new Error('没有可导入的有效记录。'+errors.slice(0,5).join('；'));
-                const detail=`文件：${file.name}\n有效待导入：${accepted.length} 台\n跳过/错误：${errors.length} 行\n\n是否确认导入？`;
+                if(!accepted.length && !updates.length) throw new Error('没有可导入的有效记录。'+errors.slice(0,5).join('；'));
+                const detail=`文件：${file.name}\n新增导入：${accepted.length} 台\n已存在在库、将更新修正：${updates.length} 台\n跳过/错误：${errors.length} 行\n\n是否确认导入？`;
                 if(!confirm(detail)) return;
                 const now=getNowTimeStr();
                 const newPhones=accepted.map((x,i)=>({id:'P'+(Date.now()+i).toString().slice(-10),imei:x.imei,brand:x.brand,model:x.model,storage:x.storage,color:x.color,cost:Number(x.cost),price:0,supplier:x.supplier||'批量导入',inTime:x.date||now,status:'在库',note:x.note||'库存批量导入'}));
+                updates.forEach(({phone,item})=>{phone.brand=item.brand;phone.model=item.model;phone.storage=item.storage;phone.color=item.color;phone.cost=Number(item.cost);if(item.supplier)phone.supplier=item.supplier;});
                 db.savePhones([...newPhones,...phones]);
                 accepted.forEach(x=>rememberPurchaseProduct(x.brand,x.model));
+                updates.forEach(({item})=>rememberPurchaseProduct(item.brand,item.model));
                 const logs=db.getLogs();
                 newPhones.forEach(phone=>logs.push({id:'L'+(Date.now()+logs.length).toString().slice(-8),type:'入库',refId:phone.id,desc:`${phone.brand} ${phone.model} (${phone.imei})`,amount:-phone.cost,profit:0,target:phone.supplier,date:String(phone.inTime).slice(0,10),time:phone.inTime,note:'库存批量导入'}));
                 db.saveLogs(logs); updateBrandFilterOptions(); renderInventory();
-                showToast(`批量导入完成：成功 ${newPhones.length} 台，跳过/错误 ${errors.length} 行。新机零售价默认为¥0。`,'success');
+                showToast(`批量导入完成：新增 ${newPhones.length} 台，更新修正 ${updates.length} 台，跳过/错误 ${errors.length} 行。新机零售价默认为¥0。`,'success');
                 if(errors.length) alert('以下记录未导入（最多显示前30条）：\n'+errors.slice(0,30).join('\n'));
             } catch(err) { showToast(err.message||'导入失败，请检查 XLS 文件','error'); }
             finally { event.target.value=''; }
