@@ -455,11 +455,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.39</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.40</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">库存默认按入库时间排列</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">大数据量防卡死优化</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -612,7 +612,7 @@
 
                     <!-- 库存台账表格 -->
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
-                        <div class="overflow-auto max-h-[62vh]" style="overscroll-behavior:contain">
+                        <div id="inventory-scroll" class="overflow-auto max-h-[62vh]" style="overscroll-behavior:contain">
                             <table class="w-full text-left border-collapse whitespace-nowrap">
                                 <thead class="bg-slate-50 text-slate-500 text-xs font-semibold sticky top-0 z-10">
                                     <tr>
@@ -634,7 +634,7 @@
                             没有找到符合条件的手机记录
                         </div>
                         <div class="border-t border-slate-200 bg-slate-50 px-5 py-4 flex flex-wrap items-center justify-between gap-2 sticky bottom-0 z-20 shadow-[0_-3px_8px_rgba(15,23,42,0.06)]">
-                            <span class="text-sm text-slate-500">当前筛选在库设备：<strong id="inventory-total-count" class="text-slate-800">0</strong> 台</span>
+                            <span class="text-sm text-slate-500">当前筛选在库设备：<strong id="inventory-total-count" class="text-slate-800">0</strong> 台 <span id="inventory-render-status" class="text-xs text-blue-600"></span></span>
                             <span class="text-sm font-semibold text-slate-700">进货价总价：<strong id="inventory-total-cost" class="text-lg text-emerald-700">¥0.00</strong></span>
                         </div>
                     </div>
@@ -1668,13 +1668,29 @@
         function shopStorageKey(baseKey) {
             return baseKey + '__' + (getCurrentShopId() || 'none');
         }
+        const dbCache = new Map();
+        function dbRead(key) {
+            if (!getCurrentShopId()) return [];
+            const storageKey = shopStorageKey(key);
+            if (!dbCache.has(storageKey)) {
+                try { dbCache.set(storageKey, JSON.parse(localStorage.getItem(storageKey) || '[]')); }
+                catch (e) { dbCache.set(storageKey, []); }
+            }
+            return dbCache.get(storageKey);
+        }
+        function dbWrite(key, data) {
+            if (!getCurrentShopId()) return;
+            const storageKey = shopStorageKey(key);
+            localStorage.setItem(storageKey, JSON.stringify(data));
+            dbCache.set(storageKey, data);
+        }
         const db = {
-            getPhones: () => getCurrentShopId() ? JSON.parse(localStorage.getItem(shopStorageKey(STORAGE_KEYS.PHONES)) || '[]') : [],
-            savePhones: (data) => { if (getCurrentShopId()) localStorage.setItem(shopStorageKey(STORAGE_KEYS.PHONES), JSON.stringify(data)); },
-            getOrders: () => getCurrentShopId() ? JSON.parse(localStorage.getItem(shopStorageKey(STORAGE_KEYS.ORDERS)) || '[]') : [],
-            saveOrders: (data) => { if (getCurrentShopId()) localStorage.setItem(shopStorageKey(STORAGE_KEYS.ORDERS), JSON.stringify(data)); },
-            getLogs: () => getCurrentShopId() ? JSON.parse(localStorage.getItem(shopStorageKey(STORAGE_KEYS.LOGS)) || '[]') : [],
-            saveLogs: (data) => { if (getCurrentShopId()) localStorage.setItem(shopStorageKey(STORAGE_KEYS.LOGS), JSON.stringify(data)); },
+            getPhones: () => dbRead(STORAGE_KEYS.PHONES),
+            savePhones: (data) => dbWrite(STORAGE_KEYS.PHONES, data),
+            getOrders: () => dbRead(STORAGE_KEYS.ORDERS),
+            saveOrders: (data) => dbWrite(STORAGE_KEYS.ORDERS, data),
+            getLogs: () => dbRead(STORAGE_KEYS.LOGS),
+            saveLogs: (data) => dbWrite(STORAGE_KEYS.LOGS, data),
             getUsers: () => JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]'),
             saveUsers: (data) => localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(data)),
             getPosHeldOrders: () => { if (!getCurrentShopId()) return []; const value = readStoredJson(shopStorageKey(STORAGE_KEYS.POS_HELD_ORDERS), []); return Array.isArray(value) ? value : []; },
@@ -2118,6 +2134,16 @@
         /* ==================== 首页系统公告与操作演示 ==================== */
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
+            {
+                version: '1.0.40',
+                date: '2027-01-01',
+                title: '大数据量防卡死优化',
+                items: [
+                    '库存管理改为虚拟滚动渲染：只渲染可视区域行数，仍可一页滚动查看全部，不再因一次渲染上万行而卡死。',
+                    '库存、订单、流水数据改为内存缓存，避免每次操作反复解析全部数据。',
+                    '销售开单下拉、退货搜索和财务销售报表在大数量下改为限量渲染和索引查询，避免页面无响应。'
+                ]
+            },
             {
                 version: '1.0.39',
                 date: '2027-01-01',
@@ -2589,51 +2615,85 @@
             return filtered;
         }
 
-        function renderInventory() {
-            const filtered = getInventoryReportRows();
+        let inventoryRenderToken = 0;
+        let inventoryVirtualRows = [];
+        let inventoryVirtualRowHeight = 57;
+        let inventoryVirtualStart = -1;
+        function renderInventoryWindow() {
             const tbody = document.getElementById('inventory-table-body');
-            const empty = document.getElementById('inventory-empty');
-
-            const totalCost = filtered.reduce((sum, p) => sum + Number(p.cost || 0), 0);
-            document.getElementById('inventory-total-count').textContent = filtered.length;
-            document.getElementById('inventory-total-cost').textContent = formatMoney(totalCost);
-            if (filtered.length === 0) {
-                tbody.innerHTML = '';
-                empty.classList.remove('hidden');
-                return;
-            }
-            empty.classList.add('hidden');
-
+            const scroller = document.getElementById('inventory-scroll');
+            if (!tbody || !scroller) return;
+            const total = inventoryVirtualRows.length;
+            const rowH = inventoryVirtualRowHeight;
+            const visible = Math.ceil(scroller.clientHeight / rowH) + 10;
+            const start = Math.max(0, Math.min(Math.max(0, total - visible), Math.floor(scroller.scrollTop / rowH) - 5));
+            if (start === inventoryVirtualStart && tbody.dataset.total === String(total)) return;
+            inventoryVirtualStart = start;
+            tbody.dataset.total = String(total);
+            const end = Math.min(total, start + visible + 10);
             const statusBadge = {
                 '在库': 'bg-emerald-50 text-emerald-700 border-emerald-200',
                 '已售': 'bg-slate-100 text-slate-500 border-slate-200',
                 '待检修': 'bg-amber-50 text-amber-700 border-amber-200',
                 '已退货': 'bg-rose-50 text-rose-700 border-rose-200'
             };
-
-            tbody.innerHTML = filtered.map(p => `
-                <tr class="hover:bg-slate-50/80 transition">
+            const canEdit = hasInventoryActionPermission('edit');
+            const canDelete = hasInventoryActionPermission('delete');
+            const rowHtml = p => `
+                <tr class="hover:bg-slate-50/80 transition" style="height:${rowH}px">
                     <td class="px-5 py-3.5 font-mono text-xs text-slate-600">${p.imei}</td>
-                    <td class="px-5 py-3.5">
-                        <div class="font-semibold text-slate-900">${p.brand} ${p.model}</div>
-                    </td>
+                    <td class="px-5 py-3.5"><div class="font-semibold text-slate-900">${p.brand} ${p.model}</div></td>
                     <td class="px-5 py-3.5 text-slate-600 text-xs">${p.storage} · ${p.color}</td>
                     <td class="px-5 py-3.5 font-medium text-slate-700">${formatMoney(p.cost)}</td>
                     <td class="px-5 py-3.5 text-slate-600 text-xs">${p.supplier}</td>
                     <td class="px-5 py-3.5 text-slate-400 text-xs">${p.inTime}</td>
-                    <td class="px-5 py-3.5">
-                        <span class="px-2.5 py-0.5 rounded-full text-xs font-medium border ${statusBadge[p.status] || 'bg-slate-100'}">${p.status}</span>
-                    </td>
+                    <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-medium border ${statusBadge[p.status] || 'bg-slate-100'}">${p.status}</span></td>
                     <td class="px-5 py-3.5 text-right space-x-1">
                         ${p.status !== '已售' ? `
-                            ${hasInventoryActionPermission('edit') ? `<button onclick="openEditModal('${p.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-blue-600 hover:bg-blue-50 transition">编辑</button>` : ''}
-                            ${hasInventoryActionPermission('delete') ? `<button onclick="deletePhone('${p.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 transition">删除</button>` : ''}
-                            ${!hasInventoryActionPermission('edit') && !hasInventoryActionPermission('delete') ? `<span class="text-xs text-slate-400">无操作权限</span>` : ''}
+                            ${canEdit ? `<button onclick="openEditModal('${p.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-blue-600 hover:bg-blue-50 transition">编辑</button>` : ''}
+                            ${canDelete ? `<button onclick="deletePhone('${p.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 transition">删除</button>` : ''}
+                            ${!canEdit && !canDelete ? `<span class="text-xs text-slate-400">无操作权限</span>` : ''}
                         ` : `<span class="text-xs text-slate-400">已售锁定</span>`}
                     </td>
-                </tr>
-            `).join('');
+                </tr>`;
+            const spacer = h => h > 0 ? `<tr aria-hidden="true"><td colspan="8" style="height:${h}px;padding:0;border:0"></td></tr>` : '';
+            tbody.innerHTML = spacer(start * rowH) + inventoryVirtualRows.slice(start, end).map(rowHtml).join('') + spacer((total - end) * rowH);
+            const firstRow = tbody.querySelector('tr[style]');
+            if (firstRow && firstRow.offsetHeight > 0 && Math.abs(firstRow.offsetHeight - rowH) > 2) {
+                inventoryVirtualRowHeight = firstRow.offsetHeight;
+                inventoryVirtualStart = -1;
+                requestAnimationFrame(renderInventoryWindow);
+            }
         }
+        function renderInventory() {
+            inventoryRenderToken++;
+            const filtered = getInventoryReportRows();
+            const tbody = document.getElementById('inventory-table-body');
+            const empty = document.getElementById('inventory-empty');
+            const status = document.getElementById('inventory-render-status');
+            const scroller = document.getElementById('inventory-scroll');
+            const totalCost = filtered.reduce((sum, p) => sum + Number(p.cost || 0), 0);
+            document.getElementById('inventory-total-count').textContent = filtered.length;
+            document.getElementById('inventory-total-cost').textContent = formatMoney(totalCost);
+            inventoryVirtualRows = filtered;
+            inventoryVirtualStart = -1;
+            if (tbody) delete tbody.dataset.total;
+            if (scroller) scroller.scrollTop = 0;
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                empty.classList.remove('hidden');
+                if (status) status.textContent = '';
+                return;
+            }
+            empty.classList.add('hidden');
+            if (status) status.textContent = filtered.length > 300 ? '（滚动查看全部）' : '';
+            // 虚拟滚动：DOM 只保留可视区域行数，上万台库存也不会卡死；
+            // 仍是一页上下滚动查看全部，导出/打印仍包含全部筛选结果。
+            renderInventoryWindow();
+        }
+        document.getElementById('inventory-scroll')?.addEventListener('scroll', () => {
+            requestAnimationFrame(renderInventoryWindow);
+        }, { passive: true });
 
 
         /* ==================== 串码规则（手机 IMEI / 手表 / 耳机 SN） ==================== */
@@ -3337,8 +3397,9 @@
             const heldIds = getPosHeldPhoneIds();
             const inStock = db.getPhones().filter(p => p.status === '在库' && !heldIds.has(p.id) && !saleCart.some(item => item.id === p.id));
             const sel = document.getElementById('sale-phone-id');
-            sel.innerHTML = '<option value="">-- 请选择在库手机 --</option>' +
-                inStock.map(p => `<option value="${escapeSaleText(p.id)}">${escapeSaleText(p.brand)} ${escapeSaleText(p.model)} | ${escapeSaleText(p.storage)} ${escapeSaleText(p.color)} | IMEI:${escapeSaleText(p.imei)}</option>`).join('');
+            const shownStock = inStock.slice(0, 300);
+            sel.innerHTML = '<option value="">-- 请选择在库手机' + (inStock.length > shownStock.length ? `（共 ${inStock.length} 台，下拉仅显示前 ${shownStock.length} 台，请用上方搜索）` : '') + ' --</option>' +
+                shownStock.map(p => `<option value="${escapeSaleText(p.id)}">${escapeSaleText(p.brand)} ${escapeSaleText(p.model)} | ${escapeSaleText(p.storage)} ${escapeSaleText(p.color)} | IMEI:${escapeSaleText(p.imei)}</option>`).join('');
             sel.value = '';
             renderSaleCart();
         }
@@ -4220,15 +4281,16 @@
             if (!sel) return;
             const previousValue = sel.value;
             const keyword = (searchEl?.value || '').trim().toLowerCase();
+            const phonesById = new Map(db.getPhones().map(p => [p.id, p]));
             const matchedOrders = activeOrders.filter(o => {
                 if (!keyword) return true;
-                const phone = db.getPhones().find(p => p.id === o.phoneId);
+                const phone = phonesById.get(o.phoneId);
                 const searchable = [o.id, o.batchId, o.imei, o.model, o.customer, phone?.brand, phone?.model, phone?.imei]
                     .filter(Boolean).join(' ').toLowerCase();
                 return searchable.includes(keyword);
             });
             sel.innerHTML = '<option value="">' + (matchedOrders.length ? `-- 找到 ${matchedOrders.length} 条记录，按回车选择或手动点选 --` : '-- 没有找到匹配的已售手机 --') + '</option>' +
-                matchedOrders.map(o => `<option value="${o.id}">${o.model || ''} | IMEI:${o.imei || '-'} | 单号:${o.id} | ${o.customer || '散客'} | 实收:¥${Number(o.amount || 0).toFixed(2)}</option>`).join('');
+                matchedOrders.slice(0, 300).map(o => `<option value="${o.id}">${o.model || ''} | IMEI:${o.imei || '-'} | 单号:${o.id} | ${o.customer || '散客'} | 实收:¥${Number(o.amount || 0).toFixed(2)}</option>`).join('');
             if (previousValue && matchedOrders.some(o => o.id === previousValue)) {
                 sel.value = previousValue;
             } else if (previousValue) {
@@ -4239,7 +4301,7 @@
             if (resultsBox) {
                 resultsBox.innerHTML = '';
                 resultsBox.classList.toggle('hidden', !keyword || matchedOrders.length === 0);
-                matchedOrders.forEach(order => {
+                matchedOrders.slice(0, 100).forEach(order => {
                     const row = document.createElement('button');
                     row.type = 'button';
                     row.className = 'w-full text-left px-3 py-2.5 hover:bg-rose-50 focus:bg-rose-50 focus:outline-none transition';
@@ -4752,18 +4814,20 @@
             const type=document.getElementById('fin-type-filter')?.value||'';
             const { from, to } = getFinanceDateRange();
             if(type && type!=='销售') return [];
-            const salesLogs=logs.filter(l=>l.type==='销售');
-            return orders.filter(o=>o.status==='已完成' && salesLogs.some(l=>l.refId===o.id)).filter(o=>{
+            const salesLogIds=new Set(logs.filter(l=>l.type==='销售').map(l=>l.refId));
+            const phonesById=new Map(db.getPhones().map(p=>[p.id,p]));
+            return orders.filter(o=>o.status==='已完成' && salesLogIds.has(o.id)).filter(o=>{
                 const date=String(o.date||(o.time||'').slice(0,10)).slice(0,10);
-                const phone=db.getPhones().find(p=>p.id===o.phoneId);
+                const phone=phonesById.get(o.phoneId);
                 const text=`${o.id} ${o.imei} ${o.model} ${phone?phone.brand+' '+phone.model:''} ${o.customer} ${o.payment} ${o.phone} ${o.note}`.toLowerCase();
                 return (!from||date>=from)&&(!to||date<=to)&&(!q||text.includes(q));
             }).sort((a,b)=>String(b.time||b.date).localeCompare(String(a.time||a.date)));
         }
         function buildSalesReportHtml(rows, layout, widthMm) {
             const esc=escapeHtml;
+            const phonesById=new Map(db.getPhones().map(p=>[p.id,p]));
             const data=rows.map((o, idx)=>{
-                const phone=db.getPhones().find(p=>p.id===o.phoneId);
+                const phone=phonesById.get(o.phoneId);
                 const vals={seq:idx+1,date:o.date||(o.time||'').slice(0,10),brandModel:phone?`${phone.brand} ${phone.model}`:(o.model||''),imei:o.imei||'',quantity:1,cost:formatMoney(o.cost),amount:formatMoney(o.amount),profit:formatMoney(o.profit),customer:o.customer||'散客',payment:o.payment||'未记录'};
                 return `<tr>${layout.map(f=>`<td>${esc(vals[f.key]??'')}</td>`).join('')}</tr>`;
             }).join('');
