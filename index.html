@@ -349,10 +349,10 @@
     <div id="sales-report-preview-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl h-[92vh] flex flex-col overflow-hidden">
             <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
-                <h3 class="font-semibold text-slate-800"><i class="fa-solid fa-eye mr-2 text-indigo-600"></i>销售报表预览</h3>
+                <h3 class="font-semibold text-slate-800"><i class="fa-solid fa-eye mr-2 text-indigo-600"></i>销售报表预览（A4 竖版）<span id="sales-report-page-count" class="ml-2 text-xs font-medium text-indigo-600"></span></h3>
                 <span class="text-xs text-slate-400">确认无误后，点击右下角「确认打印」</span>
             </div>
-            <iframe id="sales-report-preview-frame" title="销售报表预览" class="flex-1 w-full bg-white"></iframe>
+            <iframe id="sales-report-preview-frame" title="销售报表预览" class="flex-1 w-full bg-slate-200"></iframe>
             <div class="flex items-center justify-end gap-3 px-5 py-3.5 border-t border-slate-200 bg-slate-50">
                 <button type="button" onclick="closeSalesReportPreview()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium">关闭预览</button>
                 <button type="button" onclick="confirmPrintSalesReport()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium"><i class="fa-solid fa-print mr-1.5"></i>确认打印</button>
@@ -362,12 +362,12 @@
 
 
     <div id="inventory-report-preview-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-[820px] h-[94vh] flex flex-col overflow-hidden">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-[920px] h-[94vh] flex flex-col overflow-hidden">
             <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
-                <h3 class="font-semibold text-slate-800"><i class="fa-solid fa-eye mr-2 text-indigo-600"></i>库存报表预览（A4 竖版）</h3>
+                <h3 class="font-semibold text-slate-800"><i class="fa-solid fa-eye mr-2 text-indigo-600"></i>库存报表预览（A4 竖版）<span id="inventory-report-page-count" class="ml-2 text-xs font-medium text-indigo-600"></span></h3>
                 <span class="text-xs text-slate-400">确认无误后，点击右下角「确认打印」</span>
             </div>
-            <iframe id="inventory-report-preview-frame" title="库存报表预览" class="flex-1 w-full bg-white"></iframe>
+            <iframe id="inventory-report-preview-frame" title="库存报表预览" class="flex-1 w-full bg-slate-200"></iframe>
             <div class="flex items-center justify-end gap-3 px-5 py-3.5 border-t border-slate-200 bg-slate-50">
                 <button type="button" onclick="closeInventoryReportPreview()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium">关闭预览</button>
                 <button type="button" onclick="confirmPrintInventoryReport()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium"><i class="fa-solid fa-print mr-1.5"></i>确认打印</button>
@@ -477,11 +477,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.46</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.47</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">库存型号不重复显示品牌</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">报表 A4 纸张预览与页面居中</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -994,8 +994,6 @@
                                 <div><span class="block text-xs text-slate-500">预计毛利</span><strong id="pos-cart-profit" class="text-emerald-700 text-lg">¥0.00</strong></div>
                                 <div><label for="pos-discount" class="block text-xs text-slate-500">整单优惠 ¥</label><input type="number" id="pos-discount" min="0" step="0.01" value="0" oninput="updatePosSummary()" class="mt-1 w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-right font-semibold text-rose-600 focus:outline-none focus:ring-2 focus:ring-emerald-500"></div>
                             </div>
-                        </div>
-
                             <div class="flex flex-wrap items-center justify-between gap-4 p-5 bg-emerald-50/70 border-t border-emerald-100">
                                 <div class="flex items-end gap-3">
                                     <span class="text-sm font-semibold text-slate-700 pb-1">应收金额</span>
@@ -1102,7 +1100,7 @@
                 </div>
 
                 <!-- 5. 销售退货 -->
-                <section id="page-return" class="page-section hidden max-w-3xl mx-auto fade-in">
+                <section id="page-return" class="page-section hidden w-full max-w-3xl mx-auto fade-in">
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70">
                             <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-rotate-left text-rose-600 mr-2"></i>销售退货处理</h3>
@@ -1166,7 +1164,7 @@
                 </section>
 
                 <!-- 6. 销售换货 -->
-                <section id="page-exchange" class="page-section hidden max-w-3xl mx-auto fade-in">
+                <section id="page-exchange" class="page-section hidden w-full max-w-3xl mx-auto fade-in">
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70">
                             <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-right-left text-purple-600 mr-2"></i>销售换货处理</h3>
@@ -1241,7 +1239,7 @@
                 </section>
 
                 <!-- 7. 财务与流水报表 -->
-                <section id="page-finance" class="page-section hidden space-y-5 fade-in">
+                <section id="page-finance" class="page-section hidden w-full max-w-6xl mx-auto space-y-5 fade-in">
                     <!-- 汇总卡片 -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
@@ -1370,7 +1368,7 @@
                 </section>
 
                 <!-- 8. 系统设置与数据备份 -->
-                <section id="page-settings" class="page-section hidden max-w-3xl mx-auto space-y-6 fade-in">
+                <section id="page-settings" class="page-section hidden w-full max-w-3xl mx-auto space-y-6 fade-in">
                     <!-- 关于系统与 OneDrive 独立密码 -->
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70">
@@ -2224,6 +2222,16 @@
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
             {
+                version: '1.0.47',
+                date: '2027-01-01',
+                title: '报表 A4 纸张预览与页面居中',
+                items: [
+                    '库存报表和销售报表预览改为 A4 纸模板样式：一页一张白纸带阴影，页脚显示第几页/共几页，预览窗口标题旁显示总页数。',
+                    '报表串码字体加大，打印时按 A4 竖版逐页输出。',
+                    '销售退货、销售换货、财务流水报表、系统设置页面统一居中显示，与采购入库、销售开单一致。'
+                ]
+            },
+            {
                 version: '1.0.46',
                 date: '2027-01-01',
                 title: '库存型号不重复显示品牌',
@@ -3014,35 +3022,45 @@
 
         function buildInventoryReportHtml(rows) {
             const esc = value => String(value ?? '').replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
-            const body = rows.map((p, i) => `<tr>
+            const PAGE_ROWS = 36;
+            const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_ROWS));
+            const rowHtml = (p, i) => `<tr>
                 <td>${i + 1}</td><td class="mono">${esc(p.imei)}</td><td>${esc(p.brand)}</td><td>${esc(displayModelName(p.brand, p.model))}</td>
                 <td>${esc(p.storage)}</td><td>${esc(p.color)}</td><td class="num">¥${Number(p.cost || 0).toFixed(2)}</td>
                 <td>${esc(p.supplier)}</td><td class="num">${esc(p.inTime)}</td><td>${esc(p.status)}</td>
-            </tr>`).join('');
+            </tr>`;
+            const sheets = [];
+            for (let page = 0; page < totalPages; page++) {
+                const pageRows = rows.slice(page * PAGE_ROWS, (page + 1) * PAGE_ROWS);
+                sheets.push(`<div class="sheet">
+                <h2>${esc(inventoryReportTitle())}</h2>
+                <div class="meta"><span>店铺：${esc(getCurrentShopName())}</span><span>生成时间：${esc(getNowTimeStr())}</span><span>记录数量：${rows.length}</span></div>
+                <table><colgroup><col style="width:5%"><col style="width:21%"><col style="width:9%"><col style="width:14%"><col style="width:9%"><col style="width:7%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:5%"></colgroup>
+                <thead><tr><th>序号</th><th>IMEI串号</th><th>品牌</th><th>型号</th><th>规格</th><th>颜色</th><th>进货价</th><th>供应商</th><th>入库时间</th><th>状态</th></tr></thead>
+                <tbody>${pageRows.map((p, i) => rowHtml(p, page * PAGE_ROWS + i)).join('')}</tbody></table>
+                ${page === totalPages - 1 ? `<div class="summary">当前在库设备：${rows.length} 台　进货价总价：¥${rows.reduce((sum,p)=>sum+Number(p.cost||0),0).toFixed(2)}</div>` : ''}
+                <div class="page-no">第 ${page + 1} 页 / 共 ${totalPages} 页</div>
+                </div>`);
+            }
             return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>${esc(inventoryReportTitle())}</title>
                 <style>
                 *{box-sizing:border-box}
-                body{font-family:Arial,'Microsoft YaHei',sans-serif;color:#222;margin:0;padding:10mm}
+                body{font-family:Arial,'Microsoft YaHei',sans-serif;color:#222;margin:0;padding:24px 0;background:#e8ebf0}
+                .sheet{position:relative;width:210mm;min-height:297mm;margin:0 auto 24px;padding:10mm;background:#fff;box-shadow:0 4px 24px rgba(15,23,42,.18)}
                 h2{text-align:center;font-size:16px;margin:0 0 4mm}
                 .meta{font-size:10px;color:#555;display:flex;justify-content:space-between;margin:0 0 3mm}
-                table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9px}
+                table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px}
                 th,td{border:1px solid #999;padding:4px 3px;text-align:center;vertical-align:middle;overflow-wrap:anywhere;word-break:break-all;line-height:1.35}
                 th{background:#eee;font-weight:700}
                 thead{display:table-header-group}
                 tr{page-break-inside:avoid}
-                .mono{font-family:Consolas,monospace;font-size:8px}
+                .mono{font-family:Consolas,'Courier New',monospace;font-size:11px;font-weight:600;letter-spacing:.2px}
                 .num{font-variant-numeric:tabular-nums}
                 .summary{margin-top:4mm;text-align:right;font-size:11px;font-weight:600}
+                .page-no{position:absolute;left:0;right:0;bottom:6mm;text-align:center;font-size:10px;color:#666}
                 @page{size:A4 portrait;margin:10mm}
-                @media print{body{padding:0}}
-                </style></head><body>
-                <h2>${esc(inventoryReportTitle())}</h2>
-                <div class="meta"><span>店铺：${esc(getCurrentShopName())}</span><span>生成时间：${esc(getNowTimeStr())}</span><span>记录数量：${rows.length}</span></div>
-                <table><colgroup><col style="width:5%"><col style="width:20%"><col style="width:9%"><col style="width:14%"><col style="width:9%"><col style="width:7%"><col style="width:10%"><col style="width:10%"><col style="width:11%"><col style="width:5%"></colgroup>
-                <thead><tr><th>序号</th><th>IMEI串号</th><th>品牌</th><th>型号</th><th>规格</th><th>颜色</th><th>进货价</th><th>供应商</th><th>入库时间</th><th>状态</th></tr></thead>
-                <tbody>${body}</tbody></table>
-                <div class="summary">当前在库设备：${rows.length} 台　进货价总价：¥${rows.reduce((sum,p)=>sum+Number(p.cost||0),0).toFixed(2)}</div>
-                </body></html>`;
+                @media print{body{padding:0;background:#fff}.sheet{width:auto;min-height:auto;margin:0;padding:0;box-shadow:none;page-break-after:always}.sheet:last-child{page-break-after:auto}.page-no{position:static;margin-top:4mm}}
+                </style></head><body>${sheets.join('')}</body></html>`;
         }
 
         function printInventoryReport() {
@@ -3051,6 +3069,7 @@
             const frame = document.getElementById('inventory-report-preview-frame');
             const modal = document.getElementById('inventory-report-preview-modal');
             frame.srcdoc = buildInventoryReportHtml(rows);
+            document.getElementById('inventory-report-page-count').textContent = `共 ${Math.max(1, Math.ceil(rows.length / 36))} 页`;
             modal.classList.remove('hidden'); modal.classList.add('flex');
         }
 
@@ -5015,17 +5034,33 @@
         function buildSalesReportHtml(rows, layout, widthMm) {
             const esc=escapeHtml;
             const phonesById=new Map(db.getPhones().map(p=>[p.id,p]));
-            const data=rows.map((o, idx)=>{
+            const PAGE_ROWS=38;
+            const totalPages=Math.max(1,Math.ceil(rows.length/PAGE_ROWS));
+            const rowHtml=(o,idx)=>{
                 const phone=phonesById.get(o.phoneId);
-                const vals={seq:idx+1,date:o.date||(o.time||'').slice(0,10),brandModel:phone?`${phone.brand} ${phone.model}`:(o.model||''),imei:o.imei||'',quantity:1,cost:formatMoney(o.cost),amount:formatMoney(o.amount),profit:formatMoney(o.profit),customer:o.customer||'散客',payment:o.payment||'未记录'};
-                return `<tr>${layout.map(f=>`<td>${esc(vals[f.key]??'')}</td>`).join('')}</tr>`;
-            }).join('');
+                const vals={seq:idx+1,date:o.date||(o.time||'').slice(0,10),brandModel:phone?`${phone.brand} ${displayModelName(phone.brand, phone.model)}`:(o.model||''),imei:o.imei||'',quantity:1,cost:formatMoney(o.cost),amount:formatMoney(o.amount),profit:formatMoney(o.profit),customer:o.customer||'散客',payment:o.payment||'未记录'};
+                return `<tr>${layout.map(f=>`<td${f.key==='imei'?' class="mono"':''}>${esc(vals[f.key]??'')}</td>`).join('')}</tr>`;
+            };
             const totalAmount=rows.reduce((s,o)=>s+Number(o.amount||0),0), totalProfit=rows.reduce((s,o)=>s+Number(o.profit||0),0);
             const totalWidth=layout.reduce((s,f)=>s+(Number(f.width)||10),0) || 100;
             const cols=layout.map(f=>`<col style="width:${((Number(f.width)||10)/totalWidth*100).toFixed(2)}%">`).join('');
+            const sheets=[];
+            for(let page=0;page<totalPages;page++){
+                const pageRows=rows.slice(page*PAGE_ROWS,(page+1)*PAGE_ROWS);
+                sheets.push(`<div class="sheet"><h2>销售报表</h2><div class="meta"><span>统计记录：${rows.length} 台</span><span>打印时间：${esc(getNowTimeStr())}</span></div><table><colgroup>${cols}</colgroup><thead><tr>${layout.map(f=>`<th>${esc(f.title||f.label)}</th>`).join('')}</tr></thead><tbody>${pageRows.map((o,i)=>rowHtml(o,page*PAGE_ROWS+i)).join('')}</tbody></table>${page===totalPages-1?`<div class="summary">销售总金额：${esc(formatMoney(totalAmount))}　利润总金额：${esc(formatMoney(totalProfit))}</div>`:''}<div class="page-no">第 ${page+1} 页 / 共 ${totalPages} 页</div></div>`);
+            }
             return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>销售报表</title><style>
-                *{box-sizing:border-box}body{font-family:Arial,'Microsoft YaHei',sans-serif;color:#222;margin:0;padding:8mm}h2{text-align:center;font-size:17px;margin:0 0 5mm} .meta{font-size:10px;margin:0 auto 3mm;color:#555;display:flex;justify-content:space-between;width:${widthMm}mm;max-width:100%}table{width:${widthMm}mm;max-width:100%;margin:0 auto;border-collapse:collapse;table-layout:fixed;font-size:9px}th,td{border:1px solid #555;padding:5px 2px;text-align:center;vertical-align:middle;overflow-wrap:anywhere;word-break:break-all;line-height:1.35}th{background:#eee;font-weight:700}.summary{font-size:10px;text-align:right;margin:4mm auto 0;width:${widthMm}mm;max-width:100%}@page{size:A4 portrait;margin:8mm}@media print{body{padding:0}}
-                </style></head><body><h2>销售报表</h2><div class="meta"><span>统计记录：${rows.length} 台</span><span>打印时间：${esc(getNowTimeStr())}</span></div><table><colgroup>${cols}</colgroup><thead><tr>${layout.map(f=>`<th>${esc(f.title||f.label)}</th>`).join('')}</tr></thead><tbody>${data}</tbody></table><div class="summary">销售总金额：${esc(formatMoney(totalAmount))}　利润总金额：${esc(formatMoney(totalProfit))}</div></body></html>`;
+                *{box-sizing:border-box}body{font-family:Arial,'Microsoft YaHei',sans-serif;color:#222;margin:0;padding:24px 0;background:#e8ebf0}
+                .sheet{position:relative;width:210mm;min-height:297mm;margin:0 auto 24px;padding:8mm;background:#fff;box-shadow:0 4px 24px rgba(15,23,42,.18)}
+                h2{text-align:center;font-size:17px;margin:0 0 5mm}.meta{font-size:10px;margin:0 auto 3mm;color:#555;display:flex;justify-content:space-between;width:${widthMm}mm;max-width:100%}
+                table{width:${widthMm}mm;max-width:100%;margin:0 auto;border-collapse:collapse;table-layout:fixed;font-size:10px}
+                th,td{border:1px solid #555;padding:5px 2px;text-align:center;vertical-align:middle;overflow-wrap:anywhere;word-break:break-all;line-height:1.35}
+                th{background:#eee;font-weight:700}.mono{font-family:Consolas,'Courier New',monospace;font-size:11px;font-weight:600;letter-spacing:.2px}
+                .summary{font-size:10px;text-align:right;margin:4mm auto 0;width:${widthMm}mm;max-width:100%}
+                .page-no{position:absolute;left:0;right:0;bottom:6mm;text-align:center;font-size:10px;color:#666}
+                @page{size:A4 portrait;margin:8mm}
+                @media print{body{padding:0;background:#fff}.sheet{width:auto;min-height:auto;margin:0;padding:0;box-shadow:none;page-break-after:always}.sheet:last-child{page-break-after:auto}.page-no{position:static;margin-top:4mm}}
+                </style></head><body>${sheets.join('')}</body></html>`;
         }
         function printSalesReport() {
             const rows=getSalesReportRows(); if(!rows.length){showToast('当前筛选条件下没有销售记录可打印','warning');return;}
@@ -5034,6 +5069,7 @@
             const frame=document.getElementById('sales-report-preview-frame');
             const modal=document.getElementById('sales-report-preview-modal');
             frame.srcdoc=buildSalesReportHtml(rows, layout, getSalesReportWidthMm());
+            document.getElementById('sales-report-page-count').textContent=`共 ${Math.max(1,Math.ceil(rows.length/38))} 页`;
             modal.classList.remove('hidden'); modal.classList.add('flex');
         }
         function closeSalesReportPreview() {

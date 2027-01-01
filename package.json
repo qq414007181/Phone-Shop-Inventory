@@ -1,6 +1,6 @@
 {
   "name": "zhilian-phone-shop-inventory",
-  "version": "1.0.46",
+  "version": "1.0.47",
   "description": "智联手机店进销存管理系统 Windows 桌面版（OneDrive 加密云备份与在线更新保护）",
   "releaseTagStrategy": "precreate-version-tag",
   "main": "main.js",
