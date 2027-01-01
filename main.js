@@ -188,8 +188,7 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'index.html'));
   win.once('ready-to-show', () => {
     if (win.center) win.center(); win.show();
-    if (startupWarning) send('update-failed', startupWarning);
-    startCloudBackupMonitor();
+    // 登录前不自动检测备份与更新，登录后由 auth:state 启动。
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url === 'about:blank' || url.startsWith('file://')) return { action: 'allow' };
@@ -528,7 +527,8 @@ ipcMain.handle('cloud:backup-now', async () => {
   catch (e) { return { ok: false, message: e.message }; }
 });
 let loggedInAdmin = false;
-ipcMain.handle('auth:state', async (_event, state) => { loggedInAdmin = !!(state && state.loggedIn && state.isAdmin); if (win && !win.isDestroyed() && win.webContents) win.webContents.send('auth:state-changed', { loggedIn: !!(state && state.loggedIn) }); return { ok: true }; });
+let postLoginChecksStarted = false;
+ipcMain.handle('auth:state', async (_event, state) => { loggedInAdmin = !!(state && state.loggedIn && state.isAdmin); if (win && !win.isDestroyed() && win.webContents) win.webContents.send('auth:state-changed', { loggedIn: !!(state && state.loggedIn) }); if (state && state.loggedIn && !postLoginChecksStarted) { postLoginChecksStarted = true; if (startupWarning) send('update-failed', startupWarning); startCloudBackupMonitor(); setTimeout(check, 2500); } return { ok: true }; });
 ipcMain.handle('window:enter-app', async () => { if (win && !win.isDestroyed()) { if (win.setMinimumSize) win.setMinimumSize(1100, 720); if (win.setMaximizable) win.setMaximizable(true); if (win.setResizable) win.setResizable(true); try { const { screen } = require('electron'); const area = screen.getDisplayMatching(win.getBounds()).workArea; if (win.setBounds) win.setBounds(area); } catch (_) {} win.maximize(); } return { ok: true }; });
 ipcMain.handle('window:show-login', async () => { if (win && !win.isDestroyed()) { if (win.isMaximized && win.isMaximized()) win.unmaximize(); if (win.setMaximizable) win.setMaximizable(false); if (win.setResizable) win.setResizable(true); if (win.setMinimumSize) win.setMinimumSize(420, 560); if (win.setSize) win.setSize(480, 720); if (win.center) win.center(); if (win.setResizable) win.setResizable(false); } return { ok: true }; });
 ipcMain.handle('cloud:restore', async (_event, password) => {
@@ -565,7 +565,7 @@ ipcMain.handle('cloud:status', async () => {
 
 app.whenReady().then(async () => {
   app.setAppUserModelId('com.zhilianshop.inventory'); Menu.setApplicationMenu(null);
-  await inspectPendingUpdate(); createWindow(); setTimeout(check, 2500);
+  await inspectPendingUpdate(); createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
