@@ -477,11 +477,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.48</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.49</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">销售记录报表合并退货换货</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">流水类型筛选合并销售记录</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -1270,9 +1270,7 @@
                             </div>
                             <select id="fin-type-filter" onchange="renderFinance()" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 <option value="">所有流水类型</option>
-                                <option value="销售">销售记录</option>
-                                <option value="退货">销售退货</option>
-                                <option value="换货">销售换货</option>
+                                <option value="销售记录">销售记录（含退货、换货）</option>
                                 <option value="入库">采购入库</option>
                             </select>
                         </div>
@@ -2221,6 +2219,15 @@
         /* ==================== 首页系统公告与操作演示 ==================== */
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
+            {
+                version: '1.0.49',
+                date: '2027-01-01',
+                title: '流水类型筛选合并销售记录',
+                items: [
+                    '财务流水报表的流水类型下拉中，销售退货和销售换货合并到销售记录里：下拉只保留所有流水类型、销售记录、采购入库。',
+                    '选择销售记录时，流水列表和销售记录报表同时显示销售、退货、换货记录，并按差额后金额统计。'
+                ]
+            },
             {
                 version: '1.0.48',
                 date: '2027-01-01',
@@ -5032,7 +5039,7 @@
             const q=(document.getElementById('fin-search')?.value||'').trim().toLowerCase();
             const type=document.getElementById('fin-type-filter')?.value||'';
             const { from, to } = getFinanceDateRange();
-            if(type && !['销售','退货','换货'].includes(type)) return [];
+            if(type && type!=='销售记录') return [];
             const ordersById=new Map(orders.map(o=>[o.id,o]));
             const phonesById=new Map(db.getPhones().map(p=>[p.id,p]));
             const brandModelOf=order=>{
@@ -5040,7 +5047,7 @@
                 const phone=phonesById.get(order.phoneId);
                 return phone?`${phone.brand} ${displayModelName(phone.brand, phone.model)}`:(order.model||'');
             };
-            return logs.filter(l=>['销售','退货','换货'].includes(l.type) && (!type || l.type===type)).map(l=>{
+            return logs.filter(l=>['销售','退货','换货'].includes(l.type)).map(l=>{
                 const date=String(l.date||(l.time||'').slice(0,10)).slice(0,10);
                 let order=ordersById.get(l.refId);
                 let quantity=1, cost=order?Number(order.cost||0):0, payment=order?.payment||'未记录';
@@ -5150,7 +5157,7 @@
             const ordersById = new Map(orders.map(order => [order.id, order]));
             const filtered = [...logs].reverse().filter(l => {
                 const recordDate = String(l.date || (l.time || '').slice(0, 10)).slice(0, 10);
-                const matchType = !typeFilter || l.type === typeFilter;
+                const matchType = !typeFilter || (typeFilter === '销售记录' ? ['销售','退货','换货'].includes(l.type) : l.type === typeFilter);
                 const matchDateFrom = !dateFrom || (recordDate && recordDate >= dateFrom);
                 const matchDateTo = !dateTo || (recordDate && recordDate <= dateTo);
                 const linkedOrder = ordersById.get(l.refId);
