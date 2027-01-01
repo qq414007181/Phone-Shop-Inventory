@@ -455,11 +455,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.37</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.38</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">财务报表增加按日查询</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">串码与导入日期修复</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -752,7 +752,7 @@
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70">
                             <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-truck-ramp-box text-emerald-600 mr-2"></i>新机采购入库登记</h3>
-                            <p class="text-xs text-slate-500 mt-0.5">请仔细核对 15 位 IMEI 串号，系统将自动校验唯一性。</p>
+                            <p class="text-xs text-slate-500 mt-0.5">请仔细核对 IMEI / 串码（手机、手表、耳机均可），系统将自动校验唯一性。</p>
                         </div>
                         <form id="purchase-form" class="p-6 space-y-5">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -801,13 +801,13 @@
 
                             <div>
                                 <div class="flex items-center justify-between mb-1.5">
-                                    <label class="block text-xs font-semibold text-slate-600">IMEI / 串号（每行一个，15位数字）<span class="text-rose-500"> *</span></label>
+                                    <label class="block text-xs font-semibold text-slate-600">IMEI / 串码（每行一个，支持带字母长串码）<span class="text-rose-500"> *</span></label>
                                     <button type="button" onclick="generateRandomIMEI('pur-imei')" class="text-xs text-blue-600 hover:underline font-medium">生成演示串号</button>
                                 </div>
-                                <textarea id="pur-imei" rows="4" required placeholder="点击此框后连续扫描 IMEI；每识别到完整的15位串号将自动换行
-也支持手动输入或粘贴多个IMEI（每行一个）"
+                                <textarea id="pur-imei" rows="4" required placeholder="点击此框后连续扫描串码；扫码完成后自动换行
+也支持手动输入或粘贴多个串码（每行一个，字母自动转大写）"
                                     class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono tracking-wider focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-                                <p class="text-[11px] text-slate-400 mt-1"><i class="fa-solid fa-barcode mr-1"></i>连续扫码模式：USB/蓝牙 HID 扫码枪扫描完整15位 IMEI 后自动换行，无需每次手动按回车；扫描枪可设置为不发送后缀键。支持批量粘贴。</p>
+                                <p class="text-[11px] text-slate-400 mt-1"><i class="fa-solid fa-barcode mr-1"></i>连续扫码模式：USB/蓝牙 HID 扫码枪扫描后自动换行，支持超过15位且带字母的手表、耳机串码，无需每次手动按回车；扫描枪可设置为不发送后缀键。支持批量粘贴。</p>
                                 <p id="pur-imei-scan-status" class="text-[11px] text-emerald-700 mt-1">已识别 0 个串号 · 可连续扫码</p>
                             </div>
 
@@ -2119,6 +2119,16 @@
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
             {
+                version: '1.0.38',
+                date: '2027-01-01',
+                title: '串码与导入日期修复',
+                items: [
+                    '库存批量导入的日期时间不完整时由系统自动补齐：支持年月日不全、两位数年份、中文年月日、连续数字日期和时分秒不全等写法，补齐后写入入库时间。',
+                    '智能手表、蓝牙耳机等超过 15 位且带字母的串码可批量导入，也可扫码采购入库；串码支持 6-32 位字母、数字和连字符，字母自动统一为大写。',
+                    '采购入库连续扫码改为识别扫码枪快速输入后自动换行，不再在第 15 位截断长串码；POS 扫码也可自动添加已入库的长串码商品。'
+                ]
+            },
+            {
                 version: '1.0.37',
                 date: '2027-01-01',
                 title: '财务报表增加按日查询',
@@ -2616,13 +2626,22 @@
             `).join('');
         }
 
+
+        /* ==================== 串码规则（手机 IMEI / 手表 / 耳机 SN） ==================== */
+        function normalizeSerialCode(value) {
+            return String(value ?? '').trim().replace(/\s+/g, '').replace(/\.0$/, '').toUpperCase();
+        }
+        function isValidSerialCode(value) {
+            return /^[A-Z0-9](?:[A-Z0-9-]{4,30}[A-Z0-9])$/.test(normalizeSerialCode(value));
+        }
+
         /* ==================== 库存批量导入（XLS） ==================== */
         function downloadInventoryImportTemplate() {
             if (!window.XLSX) return showToast('XLS 组件尚未加载，请联网后刷新软件再下载模板', 'error');
-            const headers = ['IMEI串号','品牌','型号','规格','颜色','日期','进货价','供应商','备注'];
+            const headers = ['IMEI/串码','品牌','型号','规格','颜色','日期','进货价','供应商','备注'];
             const example = ['356789123456789','Apple','iPhone 16 Pro','256GB','黑色',getTodayStr(),6500,'示例供应商','全新未拆封'];
             const worksheet = XLSX.utils.aoa_to_sheet([headers, example]);
-            worksheet['!cols'] = [{wch:20},{wch:14},{wch:22},{wch:12},{wch:12},{wch:14},{wch:12},{wch:18},{wch:22}];
+            worksheet['!cols'] = [{wch:26},{wch:14},{wch:22},{wch:12},{wch:12},{wch:18},{wch:12},{wch:18},{wch:22}];
             if (worksheet.A2) { worksheet.A2.t = 's'; worksheet.A2.z = '@'; }
             if (worksheet.F2) { worksheet.F2.t = 's'; worksheet.F2.z = 'yyyy-mm-dd'; }
             const workbook = XLSX.utils.book_new();
@@ -2643,24 +2662,65 @@
         }
 
         function normalizeInventoryImportDate(value) {
-            const raw = String(value ?? '').trim();
+            if (value instanceof Date && !Number.isNaN(value.getTime())) {
+                const pad = n => String(n).padStart(2, '0');
+                return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())} ${pad(value.getHours())}:${pad(value.getMinutes())}`;
+            }
+            const raw = String(value ?? '').trim().replace(/：/g, ':').replace(/，/g, ' ');
             if (!raw) return null;
-            let year, month, day;
+            const now = new Date();
+            let year = now.getFullYear(), month = now.getMonth() + 1, day = now.getDate();
+            let hour = 0, minute = 0;
             const serial = Number(raw);
             if (/^\d+(\.\d+)?$/.test(raw) && serial >= 20000 && serial <= 80000) {
-                const date = new Date(Date.UTC(1899, 11, 30) + Math.floor(serial) * 86400000);
+                // Excel 日期序列号；小数部分为时间，显示不全时也据此补齐时分。
+                const date = new Date(Date.UTC(1899, 11, 30) + Math.round(serial * 86400000));
                 year = date.getUTCFullYear(); month = date.getUTCMonth() + 1; day = date.getUTCDate();
+                hour = date.getUTCHours(); minute = date.getUTCMinutes();
+            } else if (/^\d{8}(\d{2}(\d{2}(\d{2})?)?)?$/.test(raw)) {
+                // 20260101 / 2026010112 / 202601011230 / 20260101123045：缺失的时分秒自动补 0。
+                year = Number(raw.slice(0, 4)); month = Number(raw.slice(4, 6)); day = Number(raw.slice(6, 8));
+                hour = Number(raw.slice(8, 10) || 0); minute = Number(raw.slice(10, 12) || 0);
             } else {
-                const match = raw.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?$/)
-                    || raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
-                if (!match) return '';
-                if (match[1].length === 4) { year = Number(match[1]); month = Number(match[2]); day = Number(match[3]); }
-                else { month = Number(match[1]); day = Number(match[2]); year = Number(match[3]); if (year < 100) year += 2000; }
+                let text = raw.replace(/年/g, '-').replace(/月/g, '-').replace(/日/g, ' ')
+                    .replace(/上午/g, ' AM').replace(/下午/g, ' PM').replace(/中午/g, ' PM')
+                    .replace(/[T]/g, ' ').replace(/\s+/g, ' ').trim();
+                // 先拆时间部分：时、分、秒可不全，缺失自动补 0。
+                const timeMatch = text.match(/(?:^|\s)(\d{1,2})(?::(\d{1,2})?)?(?::(\d{1,2})?)?\s*(AM|PM)?$/i);
+                let datePart = text;
+                if (timeMatch && text.includes(':')) {
+                    hour = Number(timeMatch[1]); minute = Number(timeMatch[2] || 0);
+                    if (/PM/i.test(timeMatch[4] || '') && hour < 12) hour += 12;
+                    if (/AM/i.test(timeMatch[4] || '') && hour === 12) hour = 0;
+                    datePart = text.slice(0, timeMatch.index).trim();
+                }
+                if (datePart) {
+                    const separator = datePart.includes('/') ? '/' : '-';
+                    const parts = datePart.split(/[-/.]/).filter(Boolean).map(Number);
+                    if (parts.some(n => !Number.isFinite(n)) || parts.length > 3) return '';
+                    if (parts.length === 3) {
+                        const [a, b, c] = parts;
+                        if (a > 31 || (a > 12 && b <= 12) || (a <= 12 && b <= 12 && separator === '-' && c > 12)) {
+                            // 年-月-日（年份可为两位数，自动补 20xx）
+                            year = a < 100 ? a + 2000 : a; month = b; day = c;
+                        } else {
+                            // 月/日/年（Excel 美式显示）
+                            month = a; day = b; year = c < 100 ? c + 2000 : c;
+                        }
+                    } else if (parts.length === 2) {
+                        if (parts[0] > 31) { year = parts[0]; month = parts[1]; day = 1; }
+                        else { month = parts[0]; day = parts[1]; }
+                    } else if (parts.length === 1) {
+                        if (parts[0] > 31) { year = parts[0]; month = 1; day = 1; }
+                        else { day = parts[0]; }
+                    } else return '';
+                }
             }
+            if (hour > 23 || minute > 59) return '';
             const date = new Date(Date.UTC(year, month - 1, day));
             if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return '';
             const pad = n => String(n).padStart(2, '0');
-            return `${year}-${pad(month)}-${pad(day)}`;
+            return `${year}-${pad(month)}-${pad(day)} ${pad(hour)}:${pad(minute)}`;
         }
 
         async function handleInventoryImportFile(event) {
@@ -2673,28 +2733,28 @@
                 const rows=parseInventoryXls(buffer);
                 if(rows.length<2) throw new Error('文件没有可导入的数据行');
                 const headers=rows[0].map(v=>String(v).trim());
-                const aliases={imei:['IMEI串号','IMEI','串号'],brand:['品牌'],model:['型号'],storage:['规格','内存'],color:['颜色'],date:['日期','入库日期'],cost:['进货价','成本'],supplier:['供应商'],note:['备注']};
+                const aliases={imei:['IMEI/串码','IMEI串号','IMEI','串号','串码','SN','序列号'],brand:['品牌'],model:['型号'],storage:['规格','内存'],color:['颜色'],date:['日期','入库日期','日期时间','入库时间'],cost:['进货价','成本'],supplier:['供应商'],note:['备注']};
                 const idx={}; Object.entries(aliases).forEach(([k,names])=>idx[k]=headers.findIndex(h=>names.includes(h)));
                 const required=['imei','brand','model','storage','color','cost'];
                 const missing=required.filter(k=>idx[k]<0);
                 if(missing.length) throw new Error('缺少必需列：'+missing.map(k=>aliases[k][0]).join('、'));
-                const phones=db.getPhones(), existing=new Set(phones.map(p=>String(p.imei)));
+                const phones=db.getPhones(), existing=new Set(phones.map(p=>normalizeSerialCode(p.imei)));
                 const seen=new Set(), accepted=[], errors=[];
                 rows.slice(1).forEach((r,i)=>{
                     const get=k=>idx[k]>=0?String(r[idx[k]]??'').trim():'';
-                    const item={imei:get('imei').replace(/\s/g,'').replace(/\.0$/,''),brand:get('brand'),model:get('model'),storage:get('storage'),color:get('color'),date:normalizeInventoryImportDate(get('date')),cost:get('cost').replace(/[¥,]/g,''),supplier:get('supplier'),note:get('note')};
+                    const item={imei:normalizeSerialCode(get('imei')),brand:get('brand'),model:get('model'),storage:get('storage'),color:get('color'),date:normalizeInventoryImportDate(get('date')),cost:get('cost').replace(/[¥,]/g,''),supplier:get('supplier'),note:get('note')};
                     const line=i+2;
-                    if(!/^\d{15}$/.test(item.imei)){errors.push(`第${line}行：IMEI必须为15位数字`);return;}
-                    if(item.date===''){errors.push(`第${line}行：日期无效，请使用 YYYY-MM-DD 格式`);return;}
+                    if(!isValidSerialCode(item.imei)){errors.push(`第${line}行：串码无效，请填写6-32位字母、数字或连字符`);return;}
+                    if(item.date===''){errors.push(`第${line}行：日期时间无效，系统无法自动补齐`);return;}
                     if(!item.brand||!item.model||!item.storage||!item.color||item.cost===''||!Number.isFinite(Number(item.cost))||Number(item.cost)<0){errors.push(`第${line}行：品牌、型号、规格、颜色或进货价无效`);return;}
-                    if(existing.has(item.imei)||seen.has(item.imei)){errors.push(`第${line}行：IMEI重复，已跳过 (${item.imei})`);return;}
+                    if(existing.has(item.imei)||seen.has(item.imei)){errors.push(`第${line}行：串码重复，已跳过 (${item.imei})`);return;}
                     seen.add(item.imei); accepted.push(item);
                 });
                 if(!accepted.length) throw new Error('没有可导入的有效记录。'+errors.slice(0,5).join('；'));
                 const detail=`文件：${file.name}\n有效待导入：${accepted.length} 台\n跳过/错误：${errors.length} 行\n\n是否确认导入？`;
                 if(!confirm(detail)) return;
                 const now=getNowTimeStr();
-                const newPhones=accepted.map((x,i)=>({id:'P'+(Date.now()+i).toString().slice(-10),imei:x.imei,brand:x.brand,model:x.model,storage:x.storage,color:x.color,cost:Number(x.cost),price:0,supplier:x.supplier||'批量导入',inTime:x.date?`${x.date} 00:00`:now,status:'在库',note:x.note||'库存批量导入'}));
+                const newPhones=accepted.map((x,i)=>({id:'P'+(Date.now()+i).toString().slice(-10),imei:x.imei,brand:x.brand,model:x.model,storage:x.storage,color:x.color,cost:Number(x.cost),price:0,supplier:x.supplier||'批量导入',inTime:x.date||now,status:'在库',note:x.note||'库存批量导入'}));
                 db.savePhones([...newPhones,...phones]);
                 accepted.forEach(x=>rememberPurchaseProduct(x.brand,x.model));
                 const logs=db.getLogs();
@@ -3103,37 +3163,43 @@
         const purchaseImeiInput = document.getElementById('pur-imei');
         const purchaseImeiStatus = document.getElementById('pur-imei-scan-status');
 
-        // HID 扫码枪通常逐字输入。当前行达到15位时立即补换行，
-        // 因此无需依赖扫码枪发送 Enter 后缀，也可连续扫描下一台设备。
-        purchaseImeiInput.addEventListener('input', function() {
-            const start = this.selectionStart;
-            const before = this.value;
-            const lines = before.split('\n');
-            let changed = false;
-            let addedBeforeCaret = 0;
-            let consumed = 0;
-
-            for (let i = 0; i < lines.length; i++) {
-                const line = lines[i];
-                const isFinalLine = i === lines.length - 1;
-                // 仅对完整的15位数字行自动补换行，不干扰未完成的手动输入。
-                if (isFinalLine && /^\d{15}$/.test(line)) {
-                    lines[i] = line + '\n';
-                    changed = true;
-                    if (start >= before.length) addedBeforeCaret = 1;
-                }
-                consumed += line.length + (i < lines.length - 1 ? 1 : 0);
-            }
-
-            if (changed) {
-                this.value = lines.join('\n');
-                const caret = Math.min(this.value.length, start + addedBeforeCaret);
-                this.setSelectionRange(caret, caret);
-            }
-
-            const values = this.value.split(/[\s,，;；]+/).map(v => v.trim()).filter(Boolean);
-            const validCount = values.filter(v => /^\d{15}$/.test(v)).length;
+        // HID 扫码枪逐字快速输入。长串码长度不固定，不能在第15位截断；
+        // 因此识别到快速连续输入（扫码）并短暂停顿后，再自动补换行。
+        let purchaseScanPreviousLength = 0;
+        let purchaseScanLastInputAt = 0;
+        let purchaseScanBurstCount = 0;
+        let purchaseScanNewlineTimer = null;
+        function updatePurchaseScanStatus() {
+            const values = purchaseImeiInput.value.split(/[\s,，;；]+/).map(v => normalizeSerialCode(v)).filter(Boolean);
+            const validCount = values.filter(v => isValidSerialCode(v)).length;
             purchaseImeiStatus.textContent = `已识别 ${validCount} 个有效串号 · 可继续连续扫码`;
+        }
+        purchaseImeiInput.addEventListener('input', function(event) {
+            const now = performance.now();
+            const added = this.value.length - purchaseScanPreviousLength;
+            const gap = now - purchaseScanLastInputAt;
+            if (added === 1 && gap < 70) purchaseScanBurstCount++;
+            else if (added > 1) purchaseScanBurstCount = added;
+            else if (gap >= 70) purchaseScanBurstCount = added === 1 ? 1 : 0;
+            purchaseScanPreviousLength = this.value.length;
+            purchaseScanLastInputAt = now;
+            clearTimeout(purchaseScanNewlineTimer);
+            const lines = this.value.split('\n');
+            const finalLine = lines[lines.length - 1].trim();
+            const caretAtEnd = this.selectionStart >= this.value.length;
+            if (caretAtEnd && isValidSerialCode(finalLine) && (purchaseScanBurstCount >= 6 || event?.inputType === 'insertFromPaste')) {
+                purchaseScanNewlineTimer = setTimeout(() => {
+                    const currentLines = purchaseImeiInput.value.split('\n');
+                    const currentFinal = currentLines[currentLines.length - 1].trim();
+                    if (!currentFinal || !isValidSerialCode(currentFinal)) return;
+                    purchaseImeiInput.value = purchaseImeiInput.value.replace(/\s*$/, '') + '\n';
+                    purchaseScanPreviousLength = purchaseImeiInput.value.length;
+                    purchaseScanBurstCount = 0;
+                    purchaseImeiInput.setSelectionRange(purchaseImeiInput.value.length, purchaseImeiInput.value.length);
+                    updatePurchaseScanStatus();
+                }, 180);
+            }
+            updatePurchaseScanStatus();
         });
 
         /* ==================== 4. 采购入库（支持同规格批量/连续扫码） ==================== */
@@ -3141,7 +3207,7 @@
         document.getElementById('purchase-form').addEventListener('submit', function(e) {
             e.preventDefault();
             const rawImeis = document.getElementById('pur-imei').value;
-            const imeis = [...new Set(rawImeis.split(/[\s,，;；]+/).map(v => v.trim()).filter(Boolean))];
+            const imeis = [...new Set(rawImeis.split(/[\s,，;；]+/).map(v => normalizeSerialCode(v)).filter(Boolean))];
             const phones = db.getPhones();
             const brand = document.getElementById('pur-brand').value.trim();
             const model = document.getElementById('pur-model').value.trim();
@@ -3151,13 +3217,13 @@
             const supplier = document.getElementById('pur-supplier').value.trim();
             const note = document.getElementById('pur-note').value.trim();
 
-            if (!imeis.length) { showToast('请至少输入或扫描一个 IMEI', 'error'); return; }
-            const invalid = imeis.filter(v => !/^\d{15}$/.test(v));
-            if (invalid.length) { showToast(`发现 ${invalid.length} 个无效串号，IMEI必须为15位数字`, 'error'); return; }
+            if (!imeis.length) { showToast('请至少输入或扫描一个串码', 'error'); return; }
+            const invalid = imeis.filter(v => !isValidSerialCode(v));
+            if (invalid.length) { showToast(`发现 ${invalid.length} 个无效串码，请填写6-32位字母、数字或连字符`, 'error'); return; }
             if (!brand || !model || !storage || !color || !supplier || !Number.isFinite(cost) || cost < 0) {
                 showToast('请完整填写品牌、型号、规格、颜色、进货价和供应商', 'error'); return;
             }
-            const existing = new Set(phones.map(p => String(p.imei)));
+            const existing = new Set(phones.map(p => normalizeSerialCode(p.imei)));
             const duplicates = imeis.filter(v => existing.has(v));
             const accepted = imeis.filter(v => !existing.has(v));
             if (!accepted.length) { showToast('本次串号均已存在，未执行入库', 'error'); return; }
@@ -3504,10 +3570,10 @@
             }
             if (!posSearchInputStartedAt || raw.length <= 1 || raw.length < posSearchPreviousValue.length) posSearchInputStartedAt = now;
             const elapsed = now - posSearchInputStartedAt;
-            const jumpedToFullImei = /^\d{15}$/.test(raw) && posSearchPreviousValue.length < 15 && raw.length - posSearchPreviousValue.length > 1;
+            const jumpedToFullSerial = isValidSerialCode(raw) && raw.length - posSearchPreviousValue.length > 1;
             posSearchPreviousValue = raw;
-            if (/^\d{15}$/.test(raw) && (elapsed <= 450 || jumpedToFullImei || event?.inputType === 'insertFromPaste')) {
-                const exact = db.getPhones().find(p => p.status === '在库' && String(p.imei) === raw);
+            if (isValidSerialCode(raw) && (elapsed <= 900 || jumpedToFullSerial || event?.inputType === 'insertFromPaste')) {
+                const exact = db.getPhones().find(p => p.status === '在库' && normalizeSerialCode(p.imei) === normalizeSerialCode(raw));
                 if (exact) {
                     if (findPosHeldOrderForPhone(exact.id, activePosHeldOrderId)) {
                         input.value = '';
