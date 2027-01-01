@@ -179,14 +179,14 @@ async function inspectPendingUpdate() {
 }
 function createWindow() {
   win = new BrowserWindow({
-    width: 1440, height: 920, minWidth: 1100, minHeight: 720, show: false,
+    width: 480, height: 720, minWidth: 420, minHeight: 560, show: false, center: true,
     autoHideMenuBar: true, backgroundColor: '#f8fafc',
     title: '智联手机店进销存管理系统',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   win.loadFile(path.join(__dirname, 'index.html'));
   win.once('ready-to-show', () => {
-    win.maximize(); win.show();
+    if (win.center) win.center(); win.show();
     if (startupWarning) send('update-failed', startupWarning);
     startCloudBackupMonitor();
   });
@@ -526,7 +526,12 @@ ipcMain.handle('cloud:backup-now', async () => {
   try { return await createCloudBackup('manual'); }
   catch (e) { return { ok: false, message: e.message }; }
 });
+let loggedInAdmin = false;
+ipcMain.handle('auth:state', async (_event, state) => { loggedInAdmin = !!(state && state.loggedIn && state.isAdmin); return { ok: true }; });
+ipcMain.handle('window:enter-app', async () => { if (win && !win.isDestroyed()) { if (win.setMinimumSize) win.setMinimumSize(1100, 720); try { const { screen } = require('electron'); const area = screen.getDisplayMatching(win.getBounds()).workArea; if (win.setBounds) win.setBounds(area); } catch (_) {} win.maximize(); } return { ok: true }; });
+ipcMain.handle('window:show-login', async () => { if (win && !win.isDestroyed()) { if (win.isMaximized && win.isMaximized()) win.unmaximize(); if (win.setMinimumSize) win.setMinimumSize(420, 560); if (win.setSize) win.setSize(480, 720); if (win.center) win.center(); } return { ok: true }; });
 ipcMain.handle('cloud:restore', async (_event, password) => {
+  if (!loggedInAdmin) return { ok: false, message: '请先用原管理员账号登录系统，再恢复系统备份。换电脑时请先注册/登录原管理员账号，登录后再点“恢复数据”。' };
   const result = await dialog.showOpenDialog(win, { title: '选择 OneDrive 加密备份文件', properties: ['openFile'], filters: [{ name: '进销存加密备份', extensions: ['psbackup'] }] });
   if (result.canceled || !result.filePaths[0]) return { ok: false, canceled: true };
   try { return await restoreCloudBackup(result.filePaths[0], password); }
