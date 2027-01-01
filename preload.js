@@ -52,9 +52,10 @@ window.addEventListener('DOMContentLoaded', () => {
   document.head.appendChild(style);
   const root = document.createElement('div');
   root.id = 'desktop-update-widget';
-  root.innerHTML = '<div class="panel"><div class="msg"></div><div class="progress"><div class="progress-track"><div class="progress-fill"></div></div><div class="progress-meta"><span class="progress-percent">0.0%</span><span class="progress-detail">正在连接下载线路…</span></div></div><div class="actions" style="margin-top:8px"></div></div><div class="toolbar"><button class="check">检查更新</button><button class="backup secondary">本地备份</button><button class="cloud secondary">设置 OneDrive</button><button class="cloud-now secondary">云端备份</button><button class="restore secondary">恢复数据</button><button class="history secondary">更新记录</button></div>';
+  root.innerHTML = '<div class="panel"><div class="msg"></div><div class="progress"><div class="progress-track"><div class="progress-fill"></div></div><div class="progress-meta"><span class="progress-percent">0.0%</span><span class="progress-detail">正在连接下载线路…</span></div></div><div class="actions" style="margin-top:8px"></div></div><div class="toolbar" style="display:none"><button class="check">检查更新</button><button class="backup secondary">本地备份</button><button class="cloud secondary">设置 OneDrive</button><button class="cloud-now secondary">云端备份</button><button class="restore secondary">恢复数据</button><button class="history secondary">更新记录</button></div>';
   document.body.appendChild(root);
   const panel = root.querySelector('.panel'), message = root.querySelector('.msg'), actions = root.querySelector('.actions');
+  ipcRenderer.on('auth:state-changed', (_event, state) => { const bar = root.querySelector('.toolbar'); if (bar) bar.style.display = state && state.loggedIn ? 'flex' : 'none'; if (!(state && state.loggedIn)) panel.style.display = 'none'; });
   const progressWrap = root.querySelector('.progress'), progressFill = root.querySelector('.progress-fill');
   const progressPercent = root.querySelector('.progress-percent'), progressDetail = root.querySelector('.progress-detail');
   let downloadFinished = false, progressPanelClosed = false;
