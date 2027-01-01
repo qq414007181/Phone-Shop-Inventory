@@ -477,11 +477,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.53</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.54</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">品牌型号词库全面扩充</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">型号带品牌连写自动修正</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -2220,6 +2220,15 @@
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
             {
+                version: '1.0.54',
+                date: '2027-01-01',
+                title: '型号带品牌连写自动修正',
+                items: [
+                    '用真实库存文件复现并修复：型号里带品牌连写的写法自动去掉重复品牌并规范，如 OPPOa6m 改为 A6m、OPPOFINDX5 改为 Find X5、vivoy60i 改为 Y60i、华为畅享90plus 改为畅享 90 Plus、荣耀x80promax 改为 X80 Pro Max。',
+                    '常见拼写错误自动修正：ENCO PIAY 改为 Enco Play、90PIUS 改为 90 Plus、Eabuds 改为 Earbuds、FIYPODS 改为 FlyPods。'
+                ]
+            },
+            {
                 version: '1.0.53',
                 date: '2027-01-01',
                 title: '品牌型号词库全面扩充',
@@ -2992,8 +3001,20 @@
             if (!s) return s;
             return BRAND_CANONICAL[s.replace(/\s+/g,'').toLowerCase()] || s;
         }
-        function normalizeModelCase(value) {
+        const BRAND_ALIASES = {oppo:['oppo'],vivo:['vivo'],iqoo:['iqoo'],huawei:['huawei','华为','华我'],honor:['honor','荣耀'],xiaomi:['xiaomi','小米'],redmi:['redmi','红米'],samsung:['samsung','三星'],apple:['apple','苹果'],oneplus:['oneplus','一加'],realme:['realme','真我'],google:['google','谷歌'],motorola:['motorola','摩托罗拉'],nubia:['nubia','努比亚'],meizu:['meizu','魅族'],lenovo:['lenovo','联想'],zte:['zte','中兴'],sony:['sony','索尼'],asus:['asus','华硕'],nothing:['nothing'],poco:['poco'],tecno:['tecno'],infinix:['infinix'],garmin:['garmin','佳明'],amazfit:['amazfit','华米']};
+        function normalizeModelCase(value, brand) {
             let s = String(value || '').trim().replace(/\s+/g, ' ');
+            // 去掉型号开头与品牌重复的前缀（含连写）：OPPOa6m -> a6m，华为畅享90plus -> 畅享90plus
+            const brandKey = String(brand || '').trim().replace(/\s+/g,'').toLowerCase();
+            const aliasKey = Object.keys(BRAND_ALIASES).find(k => k === brandKey || BRAND_ALIASES[k].includes(brandKey));
+            const aliases = [...(aliasKey ? BRAND_ALIASES[aliasKey] : []), brandKey].filter(Boolean).sort((a,b)=>b.length-a.length);
+            for (const alias of aliases) {
+                const m = s.match(new RegExp('^' + alias.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '[\\s\\-_/·]*', 'i'));
+                if (m && s.length > m[0].length) { s = s.slice(m[0].length).trim(); break; }
+            }
+            // 常见拼写错误修正
+            s = s.replace(/piay/gi,'Play').replace(/pius/gi,'Plus').replace(/eabuds?/gi,'Earbuds').replace(/earbudc/gi,'Earbuds').replace(/fiypods/gi,'FlyPods');
+            s = s.replace(/iqoo([a-z]\d)/gi,'iQOO $1').replace(/redmi([a-z]\d)/gi,'Redmi $1').replace(/watch([a-z]\d)/gi,'Watch $1').replace(/gspro/gi,'GS Pro').replace(/promini/gi,'Pro mini').replace(/(\d)mplus/gi,'$1m Plus').replace(/(\d) ?m plus/gi,'$1m Plus');
             if (!s) return s;
             // 中文与字母/数字之间补空格：畅享90 -> 畅享 90，华为mate -> 华为 mate
             s = s.replace(/([\u4e00-\u9fa5])([A-Za-z0-9])/g, '$1 $2').replace(/([A-Za-z0-9])([\u4e00-\u9fa5])/g, '$1 $2');
@@ -3142,7 +3163,7 @@
                 const seen=new Set(), accepted=[], updates=[], errors=[];
                 rows.slice(1).forEach((r,i)=>{
                     const get=k=>idx[k]>=0?String(r[idx[k]]??'').trim():'';
-                    const item={imei:normalizeSerialCode(get('imei')),brand:normalizeBrandCase(get('brand')),model:normalizeModelCase(get('model')),storage:get('storage'),color:get('color'),date:normalizeInventoryImportDate(get('date')),cost:get('cost').replace(/[¥,]/g,''),supplier:get('supplier'),note:get('note')};
+                    const item={imei:normalizeSerialCode(get('imei')),brand:normalizeBrandCase(get('brand')),model:normalizeModelCase(get('model'), get('brand')),storage:get('storage'),color:get('color'),date:normalizeInventoryImportDate(get('date')),cost:get('cost').replace(/[¥,]/g,''),supplier:get('supplier'),note:get('note')};
                     const line=i+2;
                     if(!isValidSerialCode(item.imei)){errors.push(`第${line}行：串码无效，请填写6-32位字母、数字或连字符`);return;}
                     if(item.date===''){errors.push(`第${line}行：日期时间无效，系统无法自动补齐`);return;}
@@ -3610,7 +3631,7 @@
 
         const purchaseBrandInput = document.getElementById('pur-brand');
         const purchaseModelInput = document.getElementById('pur-model');
-        purchaseModelInput.addEventListener('blur', () => { purchaseModelInput.value = normalizeModelCase(purchaseModelInput.value); });
+        purchaseModelInput.addEventListener('blur', () => { purchaseModelInput.value = normalizeModelCase(purchaseModelInput.value, document.getElementById('pur-brand').value); });
         purchaseBrandInput.addEventListener('input', renderPurchaseModelSuggestions);
         purchaseBrandInput.addEventListener('change', renderPurchaseModelSuggestions);
         purchaseBrandInput.addEventListener('blur', renderPurchaseModelSuggestions);
@@ -3668,7 +3689,7 @@
             const phones = db.getPhones();
             const brand = normalizeBrandCase(document.getElementById('pur-brand').value);
             document.getElementById('pur-brand').value = brand;
-            const model = normalizeModelCase(document.getElementById('pur-model').value);
+            const model = normalizeModelCase(document.getElementById('pur-model').value, brand);
             document.getElementById('pur-model').value = model;
             const storage = document.getElementById('pur-storage').value.trim();
             const color = document.getElementById('pur-color').value.trim();
