@@ -349,7 +349,7 @@
     <div id="sales-report-preview-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl h-[92vh] flex flex-col overflow-hidden">
             <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
-                <h3 class="font-semibold text-slate-800"><i class="fa-solid fa-eye mr-2 text-indigo-600"></i>销售报表预览（A4 竖版）<span id="sales-report-page-count" class="ml-2 text-xs font-medium text-indigo-600"></span></h3>
+                <h3 class="font-semibold text-slate-800"><i class="fa-solid fa-eye mr-2 text-indigo-600"></i>销售记录报表预览（A4 竖版）<span id="sales-report-page-count" class="ml-2 text-xs font-medium text-indigo-600"></span></h3>
                 <span class="text-xs text-slate-400">确认无误后，点击右下角「确认打印」</span>
             </div>
             <iframe id="sales-report-preview-frame" title="销售报表预览" class="flex-1 w-full bg-slate-200"></iframe>
@@ -477,11 +477,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.47</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.48</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">报表 A4 纸张预览与页面居中</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">销售记录报表合并退货换货</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -1303,11 +1303,11 @@
                             </button>
                             <span id="fin-result-count" class="text-xs text-slate-400 sm:ml-auto pb-2">共 0 条记录</span>
                             <button type="button" onclick="toggleSalesPrintEditor()" class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-medium"><i class="fa-solid fa-sliders mr-1"></i>打印报表设置</button>
-                            <button type="button" onclick="printSalesReport()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium"><i class="fa-solid fa-eye mr-1"></i>预览销售报表</button>
+                            <button type="button" onclick="printSalesReport()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium"><i class="fa-solid fa-eye mr-1"></i>预览销售记录报表</button>
                         </div>
                         <p class="text-[11px] text-slate-400">不勾选时默认显示当日记录；勾选全部、按年、按月或按日后自动保存，再次点击同一勾选框可取消并恢复当日记录。搜索支持订单号、IMEI、机型、客户姓名、联系电话及备注。</p>
                         <div id="sales-print-editor" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
-                            <div class="flex flex-wrap items-center justify-between gap-2"><div><h4 class="font-semibold text-slate-800 text-sm">销售报表打印排版</h4><p class="text-xs text-slate-500 mt-1">勾选需要打印的列，使用上下按钮调整列顺序；可修改列标题和每列宽度（%）。</p></div><button type="button" onclick="resetSalesPrintLayout()" class="text-xs text-indigo-700 hover:underline">恢复默认排列</button></div>
+                            <div class="flex flex-wrap items-center justify-between gap-2"><div><h4 class="font-semibold text-slate-800 text-sm">销售记录报表打印排版（含退货、换货）</h4><p class="text-xs text-slate-500 mt-1">勾选需要打印的列，使用上下按钮调整列顺序；可修改列标题和每列宽度（%）。</p></div><button type="button" onclick="resetSalesPrintLayout()" class="text-xs text-indigo-700 hover:underline">恢复默认排列</button></div>
                             <div class="flex flex-wrap items-center gap-2 text-sm text-slate-700">
                                 <label for="sales-report-width" class="font-medium">报表总宽度</label>
                                 <input type="number" id="sales-report-width" min="100" max="210" step="1" onchange="updateSalesReportWidth(this.value)" class="w-24 px-2 py-1.5 border border-slate-200 rounded-lg bg-white">
@@ -2221,6 +2221,15 @@
         /* ==================== 首页系统公告与操作演示 ==================== */
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
+            {
+                version: '1.0.48',
+                date: '2027-01-01',
+                title: '销售记录报表合并退货换货',
+                items: [
+                    '销售退货、销售换货记录合并到销售记录报表中统一显示，报表新增类型列区分销售、退货、换货，退货金额和利润以负数显示，换货显示差额。',
+                    '报表底部自动计算销售金额、退货金额、换货差额，以及差额后的销售总金额和销售总利润；财务页筛选统计同步按差额后金额计算。'
+                ]
+            },
             {
                 version: '1.0.47',
                 date: '2027-01-01',
@@ -4966,6 +4975,7 @@
         const SALES_PRINT_DEFAULT_FIELDS = [
             { key: 'seq', label: '序号', title: '序号', width: 5 },
             { key: 'date', label: '日期', title: '日期', width: 9 },
+            { key: 'recordType', label: '类型', title: '类型', width: 7 },
             { key: 'brandModel', label: '品牌型号', title: '品牌型号', width: 18 },
             { key: 'imei', label: '串号', title: '串号', width: 16 },
             { key: 'quantity', label: '数量', title: '数量', width: 6 },
@@ -4983,6 +4993,7 @@
                     const merged = [...saved.filter(x => SALES_PRINT_DEFAULT_FIELDS.some(d => d.key === x.key)), ...SALES_PRINT_DEFAULT_FIELDS.filter(d => !byKey.has(d.key)).map(x => ({...x}))];
                     merged.forEach(f => { const d = SALES_PRINT_DEFAULT_FIELDS.find(x => x.key === f.key); if (!(Number(f.width) > 0)) f.width = d ? d.width : 10; });
                     if (!byKey.has('seq')) { const seq = merged.splice(merged.findIndex(f => f.key === 'seq'), 1)[0]; if (seq) merged.unshift(seq); }
+                    if (!byKey.has('recordType')) { const rt = merged.splice(merged.findIndex(f => f.key === 'recordType'), 1)[0]; const dateIdx = merged.findIndex(f => f.key === 'date'); if (rt) merged.splice(dateIdx >= 0 ? dateIdx + 1 : 1, 0, rt); }
                     return merged;
                 }
             } catch (e) {}
@@ -5021,15 +5032,36 @@
             const q=(document.getElementById('fin-search')?.value||'').trim().toLowerCase();
             const type=document.getElementById('fin-type-filter')?.value||'';
             const { from, to } = getFinanceDateRange();
-            if(type && type!=='销售') return [];
-            const salesLogIds=new Set(logs.filter(l=>l.type==='销售').map(l=>l.refId));
+            if(type && !['销售','退货','换货'].includes(type)) return [];
+            const ordersById=new Map(orders.map(o=>[o.id,o]));
             const phonesById=new Map(db.getPhones().map(p=>[p.id,p]));
-            return orders.filter(o=>o.status==='已完成' && salesLogIds.has(o.id)).filter(o=>{
-                const date=String(o.date||(o.time||'').slice(0,10)).slice(0,10);
-                const phone=phonesById.get(o.phoneId);
-                const text=`${o.id} ${o.imei} ${o.model} ${phone?phone.brand+' '+phone.model:''} ${o.customer} ${o.payment} ${o.phone} ${o.note}`.toLowerCase();
-                return (!from||date>=from)&&(!to||date<=to)&&(!q||text.includes(q));
-            }).sort((a,b)=>String(b.time||b.date).localeCompare(String(a.time||a.date)));
+            const brandModelOf=order=>{
+                if(!order) return '';
+                const phone=phonesById.get(order.phoneId);
+                return phone?`${phone.brand} ${displayModelName(phone.brand, phone.model)}`:(order.model||'');
+            };
+            return logs.filter(l=>['销售','退货','换货'].includes(l.type) && (!type || l.type===type)).map(l=>{
+                const date=String(l.date||(l.time||'').slice(0,10)).slice(0,10);
+                let order=ordersById.get(l.refId);
+                let quantity=1, cost=order?Number(order.cost||0):0, payment=order?.payment||'未记录';
+                if(l.type==='退货'){ quantity=-1; cost=-cost; payment='退货退款'; }
+                if(l.type==='换货'){
+                    const newOrderId=String(l.refId||'').split('→')[1];
+                    order=ordersById.get(newOrderId)||order;
+                    quantity=0;
+                    cost=Number(l.amount||0)-Number(l.profit||0);
+                    payment='换货差额';
+                }
+                return {
+                    recordType:l.type, date, time:l.time||date,
+                    brandModel:brandModelOf(order)||l.desc||'',
+                    imei:order?.imei||'', quantity, cost,
+                    amount:Number(l.amount||0), profit:Number(l.profit||0),
+                    customer:l.target||order?.customer||'散客', payment,
+                    searchText:`${l.refId||''} ${l.desc||''} ${l.target||''} ${l.note||''} ${order?`${order.id} ${order.imei||''} ${order.model||''} ${order.customer||''} ${order.payment||''} ${order.phone||''}`:''}`.toLowerCase()
+                };
+            }).filter(r=>(!from||r.date>=from)&&(!to||r.date<=to)&&(!q||r.searchText.includes(q)))
+              .sort((a,b)=>String(b.time).localeCompare(String(a.time)));
         }
         function buildSalesReportHtml(rows, layout, widthMm) {
             const esc=escapeHtml;
@@ -5037,33 +5069,35 @@
             const PAGE_ROWS=38;
             const totalPages=Math.max(1,Math.ceil(rows.length/PAGE_ROWS));
             const rowHtml=(o,idx)=>{
-                const phone=phonesById.get(o.phoneId);
-                const vals={seq:idx+1,date:o.date||(o.time||'').slice(0,10),brandModel:phone?`${phone.brand} ${displayModelName(phone.brand, phone.model)}`:(o.model||''),imei:o.imei||'',quantity:1,cost:formatMoney(o.cost),amount:formatMoney(o.amount),profit:formatMoney(o.profit),customer:o.customer||'散客',payment:o.payment||'未记录'};
-                return `<tr>${layout.map(f=>`<td${f.key==='imei'?' class="mono"':''}>${esc(vals[f.key]??'')}</td>`).join('')}</tr>`;
+                const vals={seq:idx+1,date:o.date,recordType:o.recordType,brandModel:o.brandModel,imei:o.imei||'',quantity:o.quantity,cost:formatMoney(o.cost),amount:formatMoney(o.amount),profit:formatMoney(o.profit),customer:o.customer||'散客',payment:o.payment||'未记录'};
+                return `<tr class="${o.recordType==='退货'?'row-return':(o.recordType==='换货'?'row-exchange':'')}">${layout.map(f=>`<td${f.key==='imei'?' class="mono"':''}>${esc(vals[f.key]??'')}</td>`).join('')}</tr>`;
             };
+            const sumBy=(t,k)=>rows.filter(r=>r.recordType===t).reduce((s,r)=>s+Number(r[k]||0),0);
+            const saleAmount=sumBy('销售','amount'), returnAmount=sumBy('退货','amount'), exchangeAmount=sumBy('换货','amount');
             const totalAmount=rows.reduce((s,o)=>s+Number(o.amount||0),0), totalProfit=rows.reduce((s,o)=>s+Number(o.profit||0),0);
+            const countBy=t=>rows.filter(r=>r.recordType===t).length;
             const totalWidth=layout.reduce((s,f)=>s+(Number(f.width)||10),0) || 100;
             const cols=layout.map(f=>`<col style="width:${((Number(f.width)||10)/totalWidth*100).toFixed(2)}%">`).join('');
             const sheets=[];
             for(let page=0;page<totalPages;page++){
                 const pageRows=rows.slice(page*PAGE_ROWS,(page+1)*PAGE_ROWS);
-                sheets.push(`<div class="sheet"><h2>销售报表</h2><div class="meta"><span>统计记录：${rows.length} 台</span><span>打印时间：${esc(getNowTimeStr())}</span></div><table><colgroup>${cols}</colgroup><thead><tr>${layout.map(f=>`<th>${esc(f.title||f.label)}</th>`).join('')}</tr></thead><tbody>${pageRows.map((o,i)=>rowHtml(o,page*PAGE_ROWS+i)).join('')}</tbody></table>${page===totalPages-1?`<div class="summary">销售总金额：${esc(formatMoney(totalAmount))}　利润总金额：${esc(formatMoney(totalProfit))}</div>`:''}<div class="page-no">第 ${page+1} 页 / 共 ${totalPages} 页</div></div>`);
+                sheets.push(`<div class="sheet"><h2>销售记录报表</h2><div class="meta"><span>统计记录：${rows.length} 条（销售 ${countBy('销售')} · 退货 ${countBy('退货')} · 换货 ${countBy('换货')}）</span><span>打印时间：${esc(getNowTimeStr())}</span></div><table><colgroup>${cols}</colgroup><thead><tr>${layout.map(f=>`<th>${esc(f.title||f.label)}</th>`).join('')}</tr></thead><tbody>${pageRows.map((o,i)=>rowHtml(o,page*PAGE_ROWS+i)).join('')}</tbody></table>${page===totalPages-1?`<div class="summary">销售金额：${esc(formatMoney(saleAmount))}　退货金额：${esc(formatMoney(returnAmount))}　换货差额：${esc(formatMoney(exchangeAmount))}<br>差额后销售总金额：${esc(formatMoney(totalAmount))}　差额后销售总利润：${esc(formatMoney(totalProfit))}</div>`:''}<div class="page-no">第 ${page+1} 页 / 共 ${totalPages} 页</div></div>`);
             }
-            return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>销售报表</title><style>
+            return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>销售记录报表</title><style>
                 *{box-sizing:border-box}body{font-family:Arial,'Microsoft YaHei',sans-serif;color:#222;margin:0;padding:24px 0;background:#e8ebf0}
                 .sheet{position:relative;width:210mm;min-height:297mm;margin:0 auto 24px;padding:8mm;background:#fff;box-shadow:0 4px 24px rgba(15,23,42,.18)}
                 h2{text-align:center;font-size:17px;margin:0 0 5mm}.meta{font-size:10px;margin:0 auto 3mm;color:#555;display:flex;justify-content:space-between;width:${widthMm}mm;max-width:100%}
                 table{width:${widthMm}mm;max-width:100%;margin:0 auto;border-collapse:collapse;table-layout:fixed;font-size:10px}
                 th,td{border:1px solid #555;padding:5px 2px;text-align:center;vertical-align:middle;overflow-wrap:anywhere;word-break:break-all;line-height:1.35}
                 th{background:#eee;font-weight:700}.mono{font-family:Consolas,'Courier New',monospace;font-size:11px;font-weight:600;letter-spacing:.2px}
-                .summary{font-size:10px;text-align:right;margin:4mm auto 0;width:${widthMm}mm;max-width:100%}
+                .row-return{color:#b91c1c}.row-exchange{color:#6d28d9}.summary{font-size:11px;font-weight:600;text-align:right;line-height:1.8;margin:4mm auto 0;width:${widthMm}mm;max-width:100%}
                 .page-no{position:absolute;left:0;right:0;bottom:6mm;text-align:center;font-size:10px;color:#666}
                 @page{size:A4 portrait;margin:8mm}
                 @media print{body{padding:0;background:#fff}.sheet{width:auto;min-height:auto;margin:0;padding:0;box-shadow:none;page-break-after:always}.sheet:last-child{page-break-after:auto}.page-no{position:static;margin-top:4mm}}
                 </style></head><body>${sheets.join('')}</body></html>`;
         }
         function printSalesReport() {
-            const rows=getSalesReportRows(); if(!rows.length){showToast('当前筛选条件下没有销售记录可打印','warning');return;}
+            const rows=getSalesReportRows(); if(!rows.length){showToast('当前筛选条件下没有销售、退货或换货记录可打印','warning');return;}
             const layout=getSalesPrintLayout().filter(f=>f.enabled!==false);
             if(!layout.length){showToast('请至少勾选一个打印字段','warning');return;}
             const frame=document.getElementById('sales-report-preview-frame');
@@ -5143,7 +5177,7 @@
             const countNode = document.getElementById('fin-result-count');
             if (countNode) countNode.textContent = `共 ${filtered.length} 条记录`;
 
-            // 报表汇总仅统计当前筛选条件下的销售订单，避免把采购、退货等流水混入销售额。
+            // 销售记录报表汇总：销售 + 退货（负数）+ 换货差额 = 差额后销售总金额/总利润。
             const reportRows = getSalesReportRows();
             const reportSalesTotal = reportRows.reduce((sum, order) => sum + Number(order.amount || 0), 0);
             const reportProfitTotal = reportRows.reduce((sum, order) => sum + Number(order.profit || 0), 0);
