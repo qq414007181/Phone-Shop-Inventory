@@ -278,10 +278,10 @@
             </div>
             <nav class="flex items-center gap-2">
                 <button type="button" data-pos-workspace-page="pos" onclick="switchPosWorkspacePage('pos')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-cash-register mr-1.5"></i>收银台</button>
-                <button type="button" data-pos-workspace-page="purchase" onclick="switchPosWorkspacePage('purchase')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-truck-ramp-box mr-1.5"></i>采购入库</button>
-                <button type="button" data-pos-workspace-page="inventory" onclick="switchPosWorkspacePage('inventory')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-boxes-stacked mr-1.5"></i>库存查询</button>
-                <button type="button" data-pos-workspace-page="return" onclick="switchPosWorkspacePage('return')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-rotate-left mr-1.5"></i>销售退货</button>
-                <button type="button" data-pos-workspace-page="exchange" onclick="switchPosWorkspacePage('exchange')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-right-left mr-1.5"></i>销售换货</button>
+                <button type="button" data-pos-workspace-page="purchase" onclick="openPosToolWindow('purchase')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-truck-ramp-box mr-1.5"></i>采购入库</button>
+                <button type="button" data-pos-workspace-page="inventory" onclick="openPosToolWindow('inventory')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-boxes-stacked mr-1.5"></i>库存查询</button>
+                <button type="button" data-pos-workspace-page="return" onclick="openPosToolWindow('return')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-rotate-left mr-1.5"></i>销售退货</button>
+                <button type="button" data-pos-workspace-page="exchange" onclick="openPosToolWindow('exchange')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-right-left mr-1.5"></i>销售换货</button>
                 <button type="button" data-pos-workspace-page="finance" onclick="switchPosWorkspacePage('finance')" class="pos-workspace-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-print mr-1.5"></i>报表打印</button>
                 <button type="button" onclick="openPosHeldOrders()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition"><i class="fa-solid fa-pause mr-1.5"></i>挂单列表 <span id="pos-held-count" class="ml-1 px-2 py-0.5 rounded-full bg-white/20 text-xs">0</span></button>
                 <button type="button" onclick="openPosReprint()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition"><i class="fa-solid fa-print mr-1.5"></i>小票重打</button>
@@ -477,11 +477,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.43</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.44</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">库存报表 A4 竖版预览打印</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">POS 收银台固定与工具窗口</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -1002,26 +1002,13 @@
                                 <p class="text-xs text-slate-500 mt-1">结算后自动扣减库存，并同步销售订单与财务流水。</p>
                             </div>
                             <div class="p-6 space-y-5">
-                                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-3">
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">客户姓名（选填）</label>
-                                        <input type="text" id="pos-customer" onkeydown="handlePosEnterNext(event, 'pos-phone-num')" placeholder="如：张先生" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">联系电话（选填）</label>
-                                        <input type="tel" id="pos-phone-num" onkeydown="handlePosEnterNext(event, 'pos-note')" placeholder="如：13800138000" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                    </div>
-                                </div>
                                 <div class="rounded-2xl bg-slate-50 border border-slate-100 p-4">
                                     <div class="flex items-end justify-between">
                                         <span class="text-sm font-semibold text-slate-700">应收金额</span>
                                         <strong id="pos-payable-summary" class="text-3xl font-black text-emerald-700">¥0.00</strong>
                                     </div>
                                 </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">订单备注（选填）</label>
-                                    <input type="text" id="pos-note" onkeydown="handlePosEnterNext(event, 'pos-open-settlement')" placeholder="如：赠送钢化膜、透明保护壳" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                </div>
+                                <p class="text-xs text-slate-400">客户姓名、联系电话和订单备注在按 F9 拉起的结算收款窗口中填写。</p>
                                 <button type="button" id="pos-open-settlement" onclick="openPosSettlement()" class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-base font-bold shadow-lg shadow-emerald-600/20 transition">
                                     <i class="fa-solid fa-wallet mr-2"></i>结算收款 <span class="text-emerald-100 text-xs font-medium">F9</span>
                                 </button>
@@ -1034,11 +1021,11 @@
 
                 <!-- POS 结算收款弹窗：F9 或点击结算收款打开 -->
                 <div id="pos-settlement-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="pos-settlement-title">
-                    <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden">
+                    <div class="w-full max-w-lg max-h-[94vh] overflow-y-auto bg-white rounded-3xl shadow-2xl">
                         <div class="px-6 py-5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex items-start justify-between gap-4">
                             <div>
                                 <h3 id="pos-settlement-title" class="text-lg font-bold"><i class="fa-solid fa-wallet mr-2"></i>结算收款</h3>
-                                <p class="text-xs text-emerald-50 mt-1">输入各收款方式金额后按回车切换，最后回车确认收款；也可手动点击操作。</p>
+                                <p class="text-xs text-emerald-50 mt-1">填写客户信息和各收款方式金额后按回车切换，最后回车确认收款；也可手动点击操作。</p>
                             </div>
                             <button type="button" onclick="closePosSettlement()" class="shrink-0 w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white" aria-label="关闭结算收款">×</button>
                         </div>
@@ -1047,6 +1034,20 @@
                                 <div class="flex items-end justify-between">
                                     <span class="text-sm font-semibold text-slate-700">应收金额</span>
                                     <strong id="pos-payable" class="text-3xl font-black text-emerald-700">¥0.00</strong>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">客户姓名（选填）</label>
+                                    <input type="text" id="pos-customer" onkeydown="handlePosEnterNext(event, 'pos-phone-num')" placeholder="如：张先生" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">联系电话（选填）</label>
+                                    <input type="tel" id="pos-phone-num" onkeydown="handlePosEnterNext(event, 'pos-note')" placeholder="如：13800138000" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                </div>
+                                <div class="col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">订单备注（选填）</label>
+                                    <input type="text" id="pos-note" onkeydown="handlePosEnterNext(event, 'pos-pay-wechat')" placeholder="如：赠送钢化膜、透明保护壳" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                                 </div>
                             </div>
                             <div>
@@ -1088,8 +1089,23 @@
                                     <i class="fa-solid fa-cash-register mr-2"></i>确认收款
                                 </button>
                             </div>
-                            <p class="text-[11px] text-slate-400 text-center">回车顺序：微信支付 → 支付宝 → 现金 → 银行卡 → 确认收款；按 Esc 返回修改。</p>
+                            <p class="text-[11px] text-slate-400 text-center">回车顺序：客户姓名 → 联系电话 → 订单备注 → 微信支付 → 支付宝 → 现金 → 银行卡 → 确认收款；按 Esc 返回修改。</p>
                         </div>
+                    </div>
+                </div>
+
+
+                <!-- POS 工具窗口：采购/库存/退货/换货单独拉起，收银台保持不变 -->
+                <div id="pos-tool-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="pos-tool-title">
+                    <div class="w-[96vw] max-w-[1400px] h-[94vh] bg-[#f4f6f9] rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+                        <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between gap-4 shrink-0">
+                            <h3 id="pos-tool-title" class="text-base font-bold">工具窗口</h3>
+                            <div class="flex items-center gap-3">
+                                <span class="text-xs text-slate-300">关闭后回到收银台，购物车不受影响</span>
+                                <button type="button" onclick="closePosToolWindow()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-semibold">关闭窗口</button>
+                            </div>
+                        </div>
+                        <div id="pos-tool-container" class="flex-1 overflow-y-auto p-4 sm:p-6"></div>
                     </div>
                 </div>
 
@@ -2096,6 +2112,56 @@
             }
         }
 
+
+        /* POS 工具窗口：把目标页面移入弹窗操作，收银台固定不变 */
+        let posToolWindowPage = null;
+        let posToolPlaceholder = null;
+        const POS_TOOL_TITLES = { purchase: '采购入库', inventory: '库存查询', return: '销售退货', exchange: '销售换货' };
+        function openPosToolWindow(pageId) {
+            if (!POS_TOOL_TITLES[pageId]) return;
+            if (!hasPagePermission(pageId)) return showToast('当前账号没有访问该功能的权限，请联系管理员', 'error');
+            if (posToolWindowPage === pageId) return;
+            if (posToolWindowPage) closePosToolWindow(false);
+            const section = document.getElementById(`page-${pageId}`);
+            const container = document.getElementById('pos-tool-container');
+            const modal = document.getElementById('pos-tool-modal');
+            if (!section || !container || !modal) return;
+            posToolPlaceholder = document.createComment(`pos-tool-placeholder-${pageId}`);
+            section.parentNode.insertBefore(posToolPlaceholder, section);
+            container.appendChild(section);
+            section.classList.remove('hidden');
+            posToolWindowPage = pageId;
+            document.getElementById('pos-tool-title').textContent = POS_TOOL_TITLES[pageId];
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.querySelectorAll('[data-pos-workspace-page]').forEach(button => {
+                button.classList.toggle('active', button.dataset.posWorkspacePage === pageId);
+            });
+            if (pageId === 'inventory') { updateBrandFilterOptions(); renderInventory(); }
+            if (pageId === 'return') renderReturnFormOptions();
+            if (pageId === 'exchange') renderExchangeFormOptions();
+            setTimeout(() => {
+                const first = section.querySelector('input:not([type="hidden"]), select, textarea');
+                first?.focus();
+            }, 50);
+        }
+        function closePosToolWindow(refocus = true) {
+            if (!posToolWindowPage) return;
+            const section = document.getElementById(`page-${posToolWindowPage}`);
+            const modal = document.getElementById('pos-tool-modal');
+            if (section && posToolPlaceholder?.parentNode) {
+                posToolPlaceholder.parentNode.insertBefore(section, posToolPlaceholder);
+                posToolPlaceholder.remove();
+            }
+            if (section) section.classList.add('hidden');
+            posToolPlaceholder = null;
+            posToolWindowPage = null;
+            if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+            updatePosWorkspaceBar();
+            renderPosCart();
+            if (refocus) setTimeout(() => document.getElementById('pos-search')?.focus(), 30);
+        }
+
         /* ==================== 路由与导航切换 ==================== */
         const PAGE_TITLES = {
             dashboard: '经营概览',
@@ -2111,6 +2177,7 @@
         };
 
         function switchPage(pageId) {
+            if (posToolWindowPage) closePosToolWindow(false);
             if (!hasPagePermission(pageId) && !(pageId === 'settings' && isAdmin())) {
                 showToast('当前账号没有访问该模块的权限，请联系管理员', 'error');
                 return;
@@ -2160,6 +2227,15 @@
         /* ==================== 首页系统公告与操作演示 ==================== */
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
+            {
+                version: '1.0.44',
+                date: '2027-01-01',
+                title: 'POS 收银台固定与工具窗口',
+                items: [
+                    'POS 收银台固定不变：点击采购入库、库存查询、销售退货、销售换货时单独拉起窗口操作，关闭窗口回到收银台，购物车内容不受影响。',
+                    '客户姓名、联系电话、订单备注从右侧结算区移入 F9 结算收款窗口，回车顺序为客户姓名、联系电话、订单备注、微信支付、支付宝、现金、银行卡、确认收款。'
+                ]
+            },
             {
                 version: '1.0.43',
                 date: '2027-01-01',
@@ -4026,9 +4102,7 @@
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             updatePosSummary();
-            const inputs = getPosPaymentInputs();
-            const target = inputs.find(input => !input.value) || inputs[0];
-            setTimeout(() => { target?.focus(); target?.select?.(); }, 30);
+            setTimeout(() => { const c = document.getElementById('pos-customer'); c?.focus(); c?.select?.(); }, 30);
         }
         function closePosSettlement() {
             const modal = document.getElementById('pos-settlement-modal');
@@ -4344,6 +4418,7 @@
         document.addEventListener('keydown', event => {
             const page = document.getElementById('page-pos');
             if (!page || page.classList.contains('hidden')) return;
+            if (posToolWindowPage && event.key !== 'Escape') return;
             if (event.key === 'F2') {
                 event.preventDefault();
                 document.getElementById('pos-search')?.focus();
@@ -4358,6 +4433,7 @@
             if (event.key === 'Escape') {
                 const modal = document.getElementById('pos-settlement-modal');
                 if (modal && !modal.classList.contains('hidden')) { event.preventDefault(); closePosSettlement(); }
+                else if (posToolWindowPage) { event.preventDefault(); closePosToolWindow(); }
             }
         });
 
