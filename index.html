@@ -477,11 +477,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.50</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.51</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">型号大小写自动规范</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">品牌型号官方写法词库扩充</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -2220,6 +2220,15 @@
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
             {
+                version: '1.0.51',
+                date: '2027-01-01',
+                title: '品牌型号官方写法词库扩充',
+                items: [
+                    '收录市面主流品牌与系列的官方写法：华为 Mate/Pura/nova/畅享、荣耀 Magic/Power/WIN、小米 Civi/MIX、Redmi K/Note/Turbo、vivo X/S/Y、iQOO Neo/Z、OPPO Find X/Reno、一加 Ace、realme GT/Neo、三星 Galaxy S/Z Fold/Z Flip、苹果 iPhone/iPad/AirPods、谷歌 Pixel、摩托罗拉 razr/Edge、努比亚 REDMAGIC、华硕 ROG Phone、索尼 Xperia 等，并含手表、耳机、平板系列与 Pro Max/Ultra/Plus/mini/SE/FE/GT/RS 等版本后缀。',
+                    '采购入库和批量导入时，品牌与型号只要和官方写法对不上（大小写不同、连写缺空格），系统自动修改为官方写法，如畅享90promax 改为畅享 90 Pro Max、findx9spro 改为 Find X9s Pro、galaxys25ultra 改为 Galaxy S25 Ultra。'
+                ]
+            },
+            {
                 version: '1.0.50',
                 date: '2027-01-01',
                 title: '型号大小写自动规范',
@@ -2881,22 +2890,65 @@
 
         // 型号大小写自动规范为官方写法：promax/PROMAX -> Pro Max，iphone16 -> iPhone 16
         const MODEL_PHRASES = [
-            ['promax','Pro Max'],['pro max','Pro Max'],['iphone','iPhone'],['ipad','iPad'],
-            ['airpods','AirPods'],['macbook','MacBook'],['applewatch','Apple Watch'],
-            ['oneplus','OnePlus'],['iqoo','iQOO'],['poco','POCO'],['oppo','OPPO'],
-            ['vivo','vivo'],['realme','realme'],['redmi','Redmi'],['honor','HONOR'],
-            ['galaxy','Galaxy'],['pixel','Pixel'],['mate','Mate'],['pura','Pura'],
-            ['nova','nova'],['enjoy','畅享'],['reno','Reno'],['find','Find'],['ace','Ace'],
-            ['magic','Magic'],['note','Note'],['fold','Fold'],['flip','Flip'],['edge','Edge'],
-            ['neo','Neo'],['turbo','Turbo'],['ultra','Ultra'],['pro','Pro'],['max','Max'],
-            ['plus','Plus'],['mini','mini'],['lite','Lite'],['se','SE'],['fe','FE'],
-            ['gt','GT'],['rs','RS'],['watch','Watch'],['buds','Buds'],['pad','Pad'],
-            ['air','Air'],['youth','Youth'],['power','Power'],['play','Play'],['prime','Prime'],
-            ['active','Active'],['classic','Classic'],['sport','Sport'],['kids','Kids']
+            // 连写词组（长词优先）
+            ['promax','Pro Max'],['pro max','Pro Max'],['proplus','Pro+'],['ultramax','Ultra Max'],
+            ['iphone','iPhone'],['ipad','iPad'],['airpodsmax','AirPods Max'],['airpodspro','AirPods Pro'],
+            ['airpods','AirPods'],['macbookair','MacBook Air'],['macbookpro','MacBook Pro'],['macbook','MacBook'],
+            ['applewatch','Apple Watch'],['homepod','HomePod'],['airtag','AirTag'],
+            ['matepad','MatePad'],['matebook','MateBook'],['matex','Mate X'],['matexs','Mate Xs'],
+            ['freebuds','FreeBuds'],['freeclip','FreeClip'],['freelace','FreeLace'],
+            ['watchgt','Watch GT'],['watchfit','Watch Fit'],['watchbuds','Watch Buds'],
+            ['galaxywatch','Galaxy Watch'],['galaxybuds','Galaxy Buds'],['galaxytab','Galaxy Tab'],
+            ['galaxyring','Galaxy Ring'],['galaxybook','Galaxy Book'],['zfold','Z Fold'],['zflip','Z Flip'],
+            ['mixfold','MIX Fold'],['mixflip','MIX Flip'],['findx','Find X'],['findn','Find N'],
+            ['rogphone','ROG Phone'],['redmagic','REDMAGIC'],['pixelwatch','Pixel Watch'],['pixelbuds','Pixel Buds'],
+            ['oneplus','OnePlus'],['iqoo','iQOO'],['poco','POCO'],['oppo','OPPO'],['vivo','vivo'],
+            ['realme','realme'],['redmi','Redmi'],['honor','HONOR'],['huawei','HUAWEI'],['xiaomi','Xiaomi'],
+            ['samsung','Samsung'],['apple','Apple'],['google','Google'],['motorola','Motorola'],['moto','moto'],
+            ['nubia','nubia'],['nothing','Nothing'],['meizu','MEIZU'],['asus','ASUS'],['sony','Sony'],
+            ['garmin','Garmin'],['amazfit','Amazfit'],['lenovo','Lenovo'],['zte','ZTE'],['tcl','TCL'],['cmf','CMF'],
+            // 华为 / 荣耀系列
+            ['mate','Mate'],['pura','Pura'],['nova','nova'],['enjoy','畅享'],['maimang','麦芒'],['pocket','Pocket'],
+            ['magic','Magic'],['power','Power'],['win','WIN'],['choice','CHOICE'],
+            // 小米 / Redmi / POCO 系列
+            ['civi','Civi'],['mix','MIX'],['turbo','Turbo'],
+            // OPPO / 一加 / realme 系列
+            ['reno','Reno'],['find','Find'],['ace','Ace'],['nord','Nord'],['enco','Enco'],['narzo','Narzo'],
+            // vivo / iQOO 系列
+            ['neo','Neo'],
+            // 三星 / 谷歌 / 其他系列
+            ['galaxy','Galaxy'],['pixel','Pixel'],['razr','razr'],['edge','Edge'],['xperia','Xperia'],
+            ['zenfone','Zenfone'],['legion','Legion'],['axon','Axon'],['blade','Blade'],['lucky','Lucky'],
+            ['note','Note'],['fold','Fold'],['flip','Flip'],
+            // 平板 / 手表 / 耳机
+            ['watch','Watch'],['buds','Buds'],['pad','Pad'],['tab','Tab'],['band','Band'],['fit','Fit'],
+            ['ultimate','Ultimate'],['series','Series'],['ring','Ring'],
+            // 版本后缀
+            ['ultra','Ultra'],['pro','Pro'],['max','Max'],['plus','Plus'],['mini','mini'],['lite','Lite'],
+            ['se','SE'],['fe','FE'],['gt','GT'],['rsr','RSR'],['rs','RS'],['design','Design'],
+            ['premium','Premium'],['edition','Edition'],['youth','Youth'],['play','Play'],['prime','Prime'],
+            ['active','Active'],['classic','Classic'],['sport','Sport'],['kids','Kids'],['air','Air'],
+            ['xl','XL'],['vii','VII'],['viii','VIII'],['racing','Racing'],['speed','Speed'],['star','Star'],['smart','Smart'],['slim','Slim']
         ];
+        const BRAND_CANONICAL = {
+            apple:'Apple',huawei:'HUAWEI',honor:'HONOR',xiaomi:'Xiaomi',redmi:'Redmi',poco:'POCO',
+            vivo:'vivo',iqoo:'iQOO',oppo:'OPPO',oneplus:'OnePlus',realme:'realme',samsung:'Samsung',
+            google:'Google',motorola:'Motorola',nubia:'nubia',redmagic:'REDMAGIC',asus:'ASUS',sony:'Sony',
+            nothing:'Nothing',meizu:'MEIZU',zte:'ZTE',lenovo:'Lenovo',tcl:'TCL',garmin:'Garmin',amazfit:'Amazfit'
+        };
+        function normalizeBrandCase(value) {
+            const s = String(value || '').trim().replace(/\s+/g, ' ');
+            if (!s) return s;
+            return BRAND_CANONICAL[s.replace(/\s+/g,'').toLowerCase()] || s;
+        }
         function normalizeModelCase(value) {
             let s = String(value || '').trim().replace(/\s+/g, ' ');
             if (!s) return s;
+            // 中文与字母/数字之间补空格：畅享90 -> 畅享 90，华为mate -> 华为 mate
+            s = s.replace(/([\u4e00-\u9fa5])([A-Za-z0-9])/g, '$1 $2').replace(/([A-Za-z0-9])([\u4e00-\u9fa5])/g, '$1 $2');
+            // 系列字母与数字连写：galaxys25 -> galaxy s25，findx9spro -> find x9s pro
+            s = s.replace(/galaxy([sazmf])(\d)/gi, 'galaxy $1$2');
+            s = s.replace(/(\d)([aest])(promax|pro|ultra|max|plus)\b/gi, '$1$2 $3');
             // 数字与字母之间补空格：16pro -> 16 pro，mate70 -> mate 70；单字母系列保持连写：k80 -> K80
             s = s.replace(/(\d)([A-Za-z])/g, '$1 $2');
             s = s.replace(/([A-Za-z]{2,})(\d)/g, '$1 $2');
@@ -2915,6 +2967,8 @@
                 if (/^[A-Z]{3,}$/.test(w)) return w[0] + w.slice(1).toLowerCase();
                 return w;
             }).join(' ');
+            s = s.replace(/(\d) ([aestiAESTI])\b/g, (m, d, c) => d + c.toLowerCase());
+            s = s.replace(/\b([A-Z]) (\d)/g, '$1$2');
             return s.replace(/\s+/g, ' ').trim();
         }
         function displayModelName(brand, model) {
@@ -3036,7 +3090,7 @@
                 const seen=new Set(), accepted=[], errors=[];
                 rows.slice(1).forEach((r,i)=>{
                     const get=k=>idx[k]>=0?String(r[idx[k]]??'').trim():'';
-                    const item={imei:normalizeSerialCode(get('imei')),brand:get('brand'),model:normalizeModelCase(get('model')),storage:get('storage'),color:get('color'),date:normalizeInventoryImportDate(get('date')),cost:get('cost').replace(/[¥,]/g,''),supplier:get('supplier'),note:get('note')};
+                    const item={imei:normalizeSerialCode(get('imei')),brand:normalizeBrandCase(get('brand')),model:normalizeModelCase(get('model')),storage:get('storage'),color:get('color'),date:normalizeInventoryImportDate(get('date')),cost:get('cost').replace(/[¥,]/g,''),supplier:get('supplier'),note:get('note')};
                     const line=i+2;
                     if(!isValidSerialCode(item.imei)){errors.push(`第${line}行：串码无效，请填写6-32位字母、数字或连字符`);return;}
                     if(item.date===''){errors.push(`第${line}行：日期时间无效，系统无法自动补齐`);return;}
@@ -3551,7 +3605,8 @@
             const rawImeis = document.getElementById('pur-imei').value;
             const imeis = [...new Set(rawImeis.split(/[\s,，;；]+/).map(v => normalizeSerialCode(v)).filter(Boolean))];
             const phones = db.getPhones();
-            const brand = document.getElementById('pur-brand').value.trim();
+            const brand = normalizeBrandCase(document.getElementById('pur-brand').value);
+            document.getElementById('pur-brand').value = brand;
             const model = normalizeModelCase(document.getElementById('pur-model').value);
             document.getElementById('pur-model').value = model;
             const storage = document.getElementById('pur-storage').value.trim();
