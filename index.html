@@ -477,11 +477,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <h3 class="text-base font-bold flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>系统公告</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.57</span>
+                                        <span id="announcement-version" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 font-semibold">v1.0.58</span>
                                         <span id="announcement-date" class="text-blue-100">2026-12-31</span>
                                     </div>
                                 </div>
-                                <h4 id="announcement-title" class="text-lg font-bold mt-5">登录界面不再自动检测备份与更新</h4>
+                                <h4 id="announcement-title" class="text-lg font-bold mt-5">批量导入前自动体检</h4>
                                 <ul id="announcement-items" class="mt-3 space-y-2 text-sm text-blue-50 leading-relaxed"></ul>
                                 <div class="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15">
                                     <div class="flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down text-sky-200"></i>OneDrive 官方下载地址</div>
@@ -2222,6 +2222,15 @@
         const ONEDRIVE_DOWNLOAD_URL = 'https://www.microsoft.com/microsoft-365/onedrive/download';
         const SYSTEM_ANNOUNCEMENTS = [
             {
+                version: '1.0.58',
+                date: '2027-01-02',
+                title: '批量导入前自动体检',
+                items: [
+                    '批量导入前先自动体检并弹窗确认：文件内重复串号、进货价为空、库龄超过180天、已售出串码跳过等都会列出清单，不再静默跳过。',
+                    '体检弹窗显示新增、更新修正、跳过数量和问题明细（最多列20条），确认后再导入，取消则不导入任何数据。'
+                ]
+            },
+            {
                 version: '1.0.57',
                 date: '2027-01-01',
                 title: '登录界面不再自动检测备份与更新',
@@ -3173,6 +3182,33 @@
             return `${year}-${pad(month)}-${pad(day)} ${pad(hour)}:${pad(minute)}`;
         }
 
+
+        function showImportHealthCheck(summary, issues, canImport) {
+            return new Promise(resolve => {
+                const old = document.getElementById('import-health-modal'); if (old) old.remove();
+                const wrap = document.createElement('div');
+                wrap.id = 'import-health-modal';
+                wrap.className = 'fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/60 p-4';
+                const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+                wrap.innerHTML = `<div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+                    <div class="px-6 py-4 border-b flex items-center justify-between"><h3 class="text-lg font-bold text-slate-800">导入前体检</h3><button data-act="cancel" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button></div>
+                    <div class="px-6 py-4 overflow-y-auto text-sm text-slate-700 space-y-3">
+                        <div class="grid grid-cols-3 gap-3 text-center">
+                            <div class="rounded-xl bg-emerald-50 py-3"><div class="text-2xl font-bold text-emerald-600">${summary.accepted}</div><div class="text-xs text-slate-500">新增导入（台）</div></div>
+                            <div class="rounded-xl bg-blue-50 py-3"><div class="text-2xl font-bold text-blue-600">${summary.updates}</div><div class="text-xs text-slate-500">更新修正（台）</div></div>
+                            <div class="rounded-xl bg-rose-50 py-3"><div class="text-2xl font-bold text-rose-600">${summary.skipped}</div><div class="text-xs text-slate-500">跳过/错误（行）</div></div>
+                        </div>
+                        ${issues.length ? issues.map(g => `<div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"><div class="font-semibold text-amber-800">${esc(g.title)}（${g.count}）</div><ul class="mt-1 list-disc pl-5 text-amber-900/80">${g.samples.map(s => `<li>${esc(s)}</li>`).join('')}${g.count > g.samples.length ? `<li>…还有 ${g.count - g.samples.length} 条未列出</li>` : ''}</ul></div>`).join('') : '<div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-800">体检通过：没有发现重复串号、进货价为空或库龄超180天的问题。</div>'}
+                        <p class="text-xs text-slate-400">文件：${esc(summary.fileName)}。确认导入后，跳过的行不会写入系统；更新修正会覆盖在库记录的品牌、型号、规格、颜色、进货价。</p>
+                    </div>
+                    <div class="px-6 py-4 border-t flex justify-end gap-3">
+                        <button data-act="cancel" class="px-5 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50">取消导入</button>
+                        <button data-act="ok" ${canImport ? '' : 'disabled'} class="px-5 py-2 rounded-xl ${canImport ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">确认导入</button>
+                    </div></div>`;
+                document.body.appendChild(wrap);
+                wrap.querySelectorAll('[data-act]').forEach(btn => btn.onclick = () => { wrap.remove(); resolve(btn.dataset.act === 'ok' && canImport); });
+            });
+        }
         async function handleInventoryImportFile(event) {
             const file=event.target.files && event.target.files[0];
             if(!file) return;
@@ -3189,27 +3225,37 @@
                 const missing=required.filter(k=>idx[k]<0);
                 if(missing.length) throw new Error('缺少必需列：'+missing.map(k=>aliases[k][0]).join('、'));
                 const phones=db.getPhones(), existing=new Map(phones.map(p=>[normalizeSerialCode(p.imei),p]));
-                const seen=new Set(), accepted=[], updates=[], errors=[];
+                const seen=new Map(), accepted=[], updates=[], errors=[], dupIssues=[], emptyCostIssues=[], soldIssues=[];
                 rows.slice(1).forEach((r,i)=>{
                     const get=k=>idx[k]>=0?String(r[idx[k]]??'').trim():'';
                     const item={imei:normalizeSerialCode(get('imei')),brand:normalizeBrandCase(get('brand')),model:normalizeModelCase(get('model'), get('brand')),storage:get('storage'),color:get('color'),date:normalizeInventoryImportDate(get('date')),cost:get('cost').replace(/[¥,]/g,''),supplier:get('supplier'),note:get('note')};
                     const line=i+2;
                     if(!isValidSerialCode(item.imei)){errors.push(`第${line}行：串码无效，请填写6-32位字母、数字或连字符`);return;}
                     if(item.date===''){errors.push(`第${line}行：日期时间无效，系统无法自动补齐`);return;}
-                    if(!item.brand||!item.model||!item.storage||!item.color||item.cost===''||!Number.isFinite(Number(item.cost))||Number(item.cost)<0){errors.push(`第${line}行：品牌、型号、规格、颜色或进货价无效`);return;}
-                    if(seen.has(item.imei)){errors.push(`第${line}行：文件内串码重复，已跳过 (${item.imei})`);return;}
-                    seen.add(item.imei);
+                    if(item.cost===''){emptyCostIssues.push(`第${line}行 ${item.brand} ${item.model} (${item.imei})：进货价为空，已跳过`);errors.push(`第${line}行：进货价为空`);return;}
+                    if(!item.brand||!item.model||!item.storage||!item.color||!Number.isFinite(Number(item.cost))||Number(item.cost)<0){errors.push(`第${line}行：品牌、型号、规格、颜色或进货价无效`);return;}
+                    if(seen.has(item.imei)){const first=seen.get(item.imei);dupIssues.push(`串码 ${item.imei}：第${first.line}行 ${first.brand} ${first.model} 与第${line}行 ${item.brand} ${item.model} 重复，后一行已跳过`);errors.push(`第${line}行：文件内串码重复，已跳过 (${item.imei})`);return;}
+                    seen.set(item.imei,{line,brand:item.brand,model:item.model});
                     const existPhone=existing.get(item.imei);
                     if(existPhone){
                         if(existPhone.status==='在库'){updates.push({phone:existPhone,item});}
-                        else errors.push(`第${line}行：串码已存在且状态为${existPhone.status}，已跳过 (${item.imei})`);
+                        else {soldIssues.push(`第${line}行 ${item.brand} ${item.model} (${item.imei})：系统已有记录且状态为${existPhone.status}，已跳过`);errors.push(`第${line}行：串码已存在且状态为${existPhone.status}，已跳过 (${item.imei})`);}
                         return;
                     }
                     accepted.push(item);
                 });
-                if(!accepted.length && !updates.length) throw new Error('没有可导入的有效记录。'+errors.slice(0,5).join('；'));
-                const detail=`文件：${file.name}\n新增导入：${accepted.length} 台\n已存在在库、将更新修正：${updates.length} 台\n跳过/错误：${errors.length} 行\n\n是否确认导入？`;
-                if(!confirm(detail)) return;
+                const todayMs=Date.now();
+                const aged=[...accepted,...updates.map(u=>u.item)].map(x=>({x,days:Math.floor((todayMs-new Date(String(x.date).replace(' ','T')).getTime())/86400000)})).filter(o=>Number.isFinite(o.days)&&o.days>180).sort((a,b)=>b.days-a.days);
+                const issues=[];
+                if(dupIssues.length) issues.push({title:'文件内重复串号',count:dupIssues.length,samples:dupIssues.slice(0,20)});
+                if(emptyCostIssues.length) issues.push({title:'进货价为空（已跳过，请填好后重新导入）',count:emptyCostIssues.length,samples:emptyCostIssues.slice(0,20)});
+                if(aged.length) issues.push({title:'库龄超过180天',count:aged.length,samples:aged.slice(0,20).map(o=>`${o.x.brand} ${o.x.model} (${o.x.imei})：入库 ${String(o.x.date).slice(0,10)}，库龄约 ${o.days} 天`)});
+                if(soldIssues.length) issues.push({title:'串码已存在且不在库（已跳过）',count:soldIssues.length,samples:soldIssues.slice(0,20)});
+                const otherErrors=errors.filter(e=>!/进货价为空|文件内串码重复|已存在且状态/.test(e));
+                if(otherErrors.length) issues.push({title:'其他无效行（已跳过）',count:otherErrors.length,samples:otherErrors.slice(0,20)});
+                const canImport=accepted.length>0||updates.length>0;
+                const confirmed=await showImportHealthCheck({fileName:file.name,accepted:accepted.length,updates:updates.length,skipped:errors.length},issues,canImport);
+                if(!confirmed) return;
                 const now=getNowTimeStr();
                 const newPhones=accepted.map((x,i)=>({id:'P'+(Date.now()+i).toString().slice(-10),imei:x.imei,brand:x.brand,model:x.model,storage:x.storage,color:x.color,cost:Number(x.cost),price:0,supplier:x.supplier||'批量导入',inTime:x.date||now,status:'在库',note:x.note||'库存批量导入'}));
                 updates.forEach(({phone,item})=>{phone.brand=item.brand;phone.model=item.model;phone.storage=item.storage;phone.color=item.color;phone.cost=Number(item.cost);if(item.supplier)phone.supplier=item.supplier;});
